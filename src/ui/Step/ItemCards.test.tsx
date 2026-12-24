@@ -98,4 +98,16 @@ describe('ItemCards', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Carregando…')
     expect(screen.queryByTestId('item-card')).toBeNull()
   })
+
+  it('archetype card lists abilities with notes', () => {
+    const arch = getStep('4.1')
+    render(<ItemCards sid="s1" stepDef={arch} kindDef={arch.kinds[0]} readOnly={false} by="me@x" presence={{}}
+      items={[mk({ stepId: '4.1', kind: 'archetype', data: { nome: 'Spindexer com turret', habilidades: 'Shooter com turret — precisa ser curtinha\nIntake com 1 rolete' } })]} />)
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent('Shooter com turret')
+    expect(within(items[0]).getByText('precisa ser curtinha')).toHaveClass('text-slate-500')
+    expect(screen.getByText('2D')).toBeInTheDocument()
+    expect(screen.getByText('3D')).toBeInTheDocument()
+  })
 })

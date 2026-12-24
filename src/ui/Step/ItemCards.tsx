@@ -7,6 +7,7 @@ import type { Item } from '../../threedm/types'
 import Button from '../common/Button'
 import { Skeleton, SkeletonRegion } from '../common/Loading'
 import AiBadge from './AiBadge'
+import ArchetypeCard from './ArchetypeCard'
 import { FieldEditor } from './FieldEditor'
 import { formatValue, splitTags } from './fieldFormat'
 import type { ItemTableProps } from './ItemTable'
@@ -194,6 +195,7 @@ function Card({ item, kindDef, mode, readOnly, sid, stepId, by, presence, selfUi
           <Button size="sm" variant="plain" onClick={() => setRejecting(false)}>Cancelar</Button>
         </div>
       )}
+      {kindDef.kind === 'archetype' ? <ArchetypeCard editable={(key, display) => field(key, display)} present={present} /> : (
       <div className="mt-2 space-y-2">
         {body.map((c) => {
           const muted = card.muted?.includes(c.key)
@@ -207,6 +209,7 @@ function Card({ item, kindDef, mode, readOnly, sid, stepId, by, presence, selfUi
           )
         })}
       </div>
+      )}
     </article>
   )
 }
