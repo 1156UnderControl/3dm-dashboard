@@ -90,6 +90,7 @@ describe('4.2 rubric and mechanisms', () => {
     const s = getStep('4.2')
     expect(s.kinds.find((k) => k.kind === 'mechanism')?.columns.map((c) => c.key)).toEqual(['archetypeId', 'nome', 'tipo', 'montadoEm', 'extras'])
     expect(s.kinds.find((k) => k.kind === 'score')?.columns.map((c) => c.key)).toEqual(expect.arrayContaining(['reaproveitados', 'total', 'cog_cm']))
-    expect(s.kinds.find((k) => k.kind === 'attribute')?.columns.map((c) => c.key)).toEqual(expect.arrayContaining(['cog_min', 'cog_max']))
+    // CoG bounds are stored on the attribute item but edited in the CoG grade row, not as attribute table columns.
+    expect(s.kinds.find((k) => k.kind === 'attribute')?.columns.map((c) => c.key)).toEqual(['atributo', 'peso'])
   })
 })

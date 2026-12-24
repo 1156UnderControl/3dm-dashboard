@@ -65,7 +65,7 @@ export default function DecisionMatrix(props: Props) {
   const busyRef = useRef(false)
   const pending = useRef<Map<string, { id: string; p: Promise<string>; data: Record<string, unknown> }>>(new Map())
 
-  const active = (xs: Item[], kind: string) => xs.filter((i) => i.kind === kind && i.state !== 'rejected')
+  const active = (xs: Item[], kind: string) => xs.filter((i) => i.kind === kind && i.state !== 'rejected').sort((a, b) => a.order - b.order)
   const priorities = active(prioItems, 'priority').filter((p) => p.data.bucket === 'Precisamos' || p.data.bucket === 'Queremos')
   const archetypes = active(archItems, 'archetype')
   const attrItems = active(items, 'attribute')
@@ -187,7 +187,7 @@ export default function DecisionMatrix(props: Props) {
       )}
 
       <section className="mb-6">
-        <h3 className="mb-2 font-semibold">Notas (0 a 5)</h3>
+        <h3 className="mb-2 font-semibold">Notas (1 a 5)</h3>
         <div className="overflow-x-auto rounded border bg-white">
           <table className="w-full text-sm">
             <thead className="bg-slate-50"><tr><th className={th}>Atributo (peso)</th>{archetypes.map((a) => <th key={a.id} className={th}>{aname(a)}</th>)}</tr></thead>

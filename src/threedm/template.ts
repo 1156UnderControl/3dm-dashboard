@@ -172,8 +172,8 @@ export const STEPS: StepDef[] = [
     description: 'Uma matriz de decisão que nos ajuda a escolher o arquétipo ideal de robô.',
     guidance: 'Marque quais prioridades cada arquétipo atende, dê notas de 1 a 5 para cada atributo seguindo o gabarito (use as calculadoras de simplicidade, Knowledge Base e CoG) e registre a justificativa da escolha. A cobertura das prioridades aparece separada da nota final.',
     kinds: [
-      { kind: 'attribute', label: 'Atributo', columns: [
-        t('atributo', 'Atributo'), num('peso', 'Peso'), num('cog_min', 'CoG mínimo (cm)'), num('cog_max', 'CoG máximo (cm)')] },
+      // CoG bounds (cog_min/cog_max) are also stored on the attribute item, edited in the CoG grade row.
+      { kind: 'attribute', label: 'Atributo', columns: [t('atributo', 'Atributo'), num('peso', 'Peso')] },
       { kind: 'score', label: 'Nota', columns: [
         t('archetypeId', 'Arquétipo'), t('attribute', 'Atributo'), num('nota', 'Nota'),
         num('reaproveitados', 'Subsistemas reaproveitados'), num('total', 'Total de subsistemas'), num('cog_cm', 'CoG (cm)')] },

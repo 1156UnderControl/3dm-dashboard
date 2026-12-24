@@ -172,4 +172,12 @@ describe('DecisionMatrix', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Calcular' })[0])
     expect(screen.getByRole('dialog', { name: 'Simplicidade · Arq A' })).toBeInTheDocument()
   })
+
+  it('grade rows follow the attribute order and the heading says 1 a 5', () => {
+    const at = (id: string, atributo: string, order: number) => ({ ...mkI(id, '4.2', 'attribute', { atributo, peso: 0.1 }), order })
+    renderIt([at('x2', 'Cost', 2), at('x1', 'Simplicity', 1)] as Item[])
+    expect(screen.getByRole('heading', { name: 'Notas (1 a 5)' })).toBeInTheDocument()
+    const inputs = screen.getAllByLabelText(/ \/ Arq A$/).map((i) => i.getAttribute('aria-label'))
+    expect(inputs.indexOf('Simplicity / Arq A')).toBeLessThan(inputs.indexOf('Cost / Arq A'))
+  })
 })
