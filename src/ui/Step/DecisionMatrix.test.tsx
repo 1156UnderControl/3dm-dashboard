@@ -166,4 +166,10 @@ describe('DecisionMatrix', () => {
     expect(createItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x',
       { stepId: '4.2', kind: 'score', data: { archetypeId: 'a1', attribute: 'CoG', cog_cm: 35, nota: 3 } })
   })
+
+  it('Calcular opens the simplicity calculator', async () => {
+    renderIt(own())
+    await userEvent.click(screen.getAllByRole('button', { name: 'Calcular' })[0])
+    expect(screen.getByRole('dialog', { name: 'Simplicidade · Arq A' })).toBeInTheDocument()
+  })
 })

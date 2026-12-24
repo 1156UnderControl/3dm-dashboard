@@ -8,6 +8,7 @@ import { cogGrade, knowledgeGrade } from '../../threedm/grades'
 import type { Item } from '../../threedm/types'
 import ItemTable, { type ItemTableProps } from './ItemTable'
 import Button from '../common/Button'
+import SimplicityCalculator from './SimplicityCalculator'
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
 type Props = Omit<ItemTableProps, 'kindDef'>
@@ -58,6 +59,7 @@ export default function DecisionMatrix(props: Props) {
   const [just, setJust] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [rubricOpen, setRubricOpen] = useState<string | null>(null)
+  const [simplicity, setSimplicity] = useState<{ archetypeId: string; attribute: string } | null>(null)
   /** Calculator inputs saved in this session, so a grade can use them before the snapshot comes back. */
   const [calc, setCalc] = useState<Record<string, Record<string, number>>>({})
   const busyRef = useRef(false)
@@ -222,6 +224,9 @@ export default function DecisionMatrix(props: Props) {
                         <td key={a.id} className="px-2 py-1 align-top">
                           <ScoreInput label={`${at.atributo} / ${aname(a)}`} disabled={readOnly} value={nota}
                             onSave={(n) => setScore(a.id, at.atributo, n)} />
+                          {isAttr(at.atributo, 'Simplicity') && !readOnly && (
+                            <Button size="sm" className="mt-1" onClick={() => setSimplicity({ archetypeId: a.id, attribute: at.atributo })}>Calcular</Button>
+                          )}
                           {isAttr(at.atributo, 'Knowledge Base') && (
                             <div className="mt-1 flex items-center gap-1 text-xs text-slate-600">
                               <NumInput label={`Reaproveitados / ${aname(a)}`} disabled={readOnly} value={calcValue(a.id, at.atributo, 'reaproveitados')}
@@ -284,6 +289,14 @@ export default function DecisionMatrix(props: Props) {
           </p>
         )}
       </section>
+
+      {simplicity && (
+        <SimplicityCalculator sid={sid} by={by} stepId={stepDef.id} readOnly={readOnly}
+          archetype={{ id: simplicity.archetypeId, nome: archName(simplicity.archetypeId) }}
+          mechanisms={active(items, 'mechanism').filter((m) => m.data.archetypeId === simplicity.archetypeId)}
+          onUseGrade={(g) => setScore(simplicity.archetypeId, simplicity.attribute, g)}
+          onClose={() => setSimplicity(null)} />
+      )}
 
       <section className="mb-6">
         <h3 className="mb-2 font-semibold">Escolha</h3>
