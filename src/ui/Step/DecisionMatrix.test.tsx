@@ -139,4 +139,31 @@ describe('DecisionMatrix', () => {
     await vi.waitFor(() => expect(btn).toBeEnabled())
     expect(createItem).toHaveBeenCalledTimes(7)
   })
+
+  it('knowledge base counts set the grade', async () => {
+    renderIt([mkI('kb', '4.2', 'attribute', { atributo: 'Knowledge Base', peso: 0.2 })] as Item[])
+    await userEvent.type(screen.getByLabelText('Reaproveitados / Arq A'), '3')
+    await userEvent.tab()
+    await userEvent.type(screen.getByLabelText('Total / Arq A'), '4')
+    await userEvent.tab()
+    const last = [...vi.mocked(createItem).mock.calls.map((c) => c[3].data), ...vi.mocked(updateItem).mock.calls.map((c) => c[4])].at(-1)
+    expect(last).toMatchObject({ total: 4, nota: 4 })
+  })
+
+  it('CoG needs valid bounds', async () => {
+    renderIt([mkI('cog', '4.2', 'attribute', { atributo: 'CoG', peso: 0.1 })] as Item[])
+    expect(screen.getAllByText('Defina os limites').length).toBeGreaterThan(0)
+    await userEvent.type(screen.getByLabelText('CoG (cm) / Arq A'), '35')
+    await userEvent.tab()
+    const all = [...vi.mocked(createItem).mock.calls.map((c) => c[3].data), ...vi.mocked(updateItem).mock.calls.map((c) => c[4])]
+    expect(all.some((d) => 'nota' in (d as object))).toBe(false)
+  })
+
+  it('CoG grade from bounds', async () => {
+    renderIt([mkI('cog', '4.2', 'attribute', { atributo: 'CoG', peso: 0.1, cog_min: 25, cog_max: 45 })] as Item[])
+    await userEvent.type(screen.getByLabelText('CoG (cm) / Arq A'), '35')
+    await userEvent.tab()
+    expect(createItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x',
+      { stepId: '4.2', kind: 'score', data: { archetypeId: 'a1', attribute: 'CoG', cog_cm: 35, nota: 3 } })
+  })
 })

@@ -4,6 +4,7 @@ import { createItem, updateItem } from '../../data/items'
 import { useItems } from '../../data/hooks'
 import { closeCall, scoreMatrix } from '../../threedm/matrix'
 import { DEFAULT_ATTRIBUTES, rubricFor } from '../../threedm/rubric'
+import { cogGrade, knowledgeGrade } from '../../threedm/grades'
 import type { Item } from '../../threedm/types'
 import ItemTable, { type ItemTableProps } from './ItemTable'
 import Button from '../common/Button'
@@ -29,6 +30,26 @@ function ScoreInput({ label, value, disabled, onSave }: { label: string; value: 
   )
 }
 
+/** Small number field for the inline calculators: keeps a draft, saves on blur when it changed. */
+function NumInput({ label, value, disabled, onSave }: { label: string; value: number | undefined; disabled: boolean; onSave: (n: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  return (
+    <input type="number" aria-label={label} disabled={disabled} className="w-16 rounded border px-1 py-0.5 text-xs"
+      value={draft ?? (value === undefined ? '' : String(value))}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => {
+        if (draft === null) return
+        const n = Number(draft)
+        const was = draft
+        setDraft(null)
+        if (was.trim() === '' || Number.isNaN(n) || n === value) return
+        onSave(n)
+      }} />
+  )
+}
+
+const isAttr = (name: string, target: string) => name.trim().toLowerCase() === target.toLowerCase()
+
 export default function DecisionMatrix(props: Props) {
   const { sid, stepDef, items, readOnly, by } = props
   const { data: prioItems } = useItems(sid, '2')
@@ -37,6 +58,8 @@ export default function DecisionMatrix(props: Props) {
   const [just, setJust] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [rubricOpen, setRubricOpen] = useState<string | null>(null)
+  /** Calculator inputs saved in this session, so a grade can use them before the snapshot comes back. */
+  const [calc, setCalc] = useState<Record<string, Record<string, number>>>({})
   const busyRef = useRef(false)
   const pending = useRef<Map<string, { id: string; p: Promise<string>; data: Record<string, unknown> }>>(new Map())
 
@@ -79,6 +102,26 @@ export default function DecisionMatrix(props: Props) {
     const ex = coverageItems.find((c) => c.data.archetypeId === archetypeId && c.data.priorityId === priorityId)
     void upsert(`cov:${archetypeId}:${priorityId}`, ex, 'coverage', ex ? { atende } : { archetypeId, priorityId, atende })
   }
+  /** Merges calculator fields into the score item of archetype × attribute (creating it once). */
+  const patchScore = (archetypeId: string, attribute: string, patch: Record<string, unknown>) => {
+    const ex = scoreItems.find((c) => c.data.archetypeId === archetypeId && c.data.attribute === attribute)
+    void upsert(`score:${archetypeId}:${attribute}`, ex, 'score', ex ? patch : { archetypeId, attribute, ...patch })
+  }
+  const calcValue = (archetypeId: string, attribute: string, field: string): number | undefined => {
+    const local = calc[`${archetypeId}:${attribute}`]?.[field]
+    if (local !== undefined) return local
+    const v = scoreItems.find((c) => c.data.archetypeId === archetypeId && c.data.attribute === attribute)?.data[field]
+    return typeof v === 'number' ? v : undefined
+  }
+  /** Saves one calculator input and, when the calculator yields a grade, the grade in the same write. */
+  const saveCalc = (archetypeId: string, attribute: string, field: string, value: number, grade: (get: (f: string) => number | undefined) => number | null) => {
+    const k = `${archetypeId}:${attribute}`
+    setCalc((c) => ({ ...c, [k]: { ...c[k], [field]: value } }))
+    const get = (f: string) => (f === field ? value : calcValue(archetypeId, attribute, f))
+    const nota = grade(get)
+    patchScore(archetypeId, attribute, nota === null ? { [field]: value } : { [field]: value, nota })
+  }
+  const attrItem = (name: string) => attrItems.find((a) => String(a.data.atributo ?? '') === name)
   const setScore = (archetypeId: string, attribute: string, nota: number) => {
     const ex = scoreItems.find((c) => c.data.archetypeId === archetypeId && c.data.attribute === attribute)
     void upsert(`score:${archetypeId}:${attribute}`, ex, 'score', ex ? { nota } : { archetypeId, attribute, nota })
@@ -154,6 +197,20 @@ export default function DecisionMatrix(props: Props) {
                   <tr key={at.atributo}>
                     <td className="px-2 py-1 align-top">
                       {at.atributo} ({at.peso})
+                      {isAttr(at.atributo, 'CoG') && (() => {
+                        const it = attrItem(at.atributo)
+                        const num = (v: unknown) => (typeof v === 'number' ? v : undefined)
+                        return it && (
+                          <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-slate-600">
+                            <NumInput label="CoG mínimo (cm)" disabled={readOnly} value={num(it.data.cog_min)}
+                              onSave={(n) => void updateItem(db, sid, by, it, { cog_min: n })} />
+                            a
+                            <NumInput label="CoG máximo (cm)" disabled={readOnly} value={num(it.data.cog_max)}
+                              onSave={(n) => void updateItem(db, sid, by, it, { cog_max: n })} />
+                            cm
+                          </div>
+                        )
+                      })()}
                       {rubric && (
                         <Button size="sm" variant="plain" className="ml-1 text-blue-700" aria-expanded={open}
                           onClick={() => setRubricOpen(open ? null : at.atributo)}>Gabarito</Button>
@@ -165,6 +222,28 @@ export default function DecisionMatrix(props: Props) {
                         <td key={a.id} className="px-2 py-1 align-top">
                           <ScoreInput label={`${at.atributo} / ${aname(a)}`} disabled={readOnly} value={nota}
                             onSave={(n) => setScore(a.id, at.atributo, n)} />
+                          {isAttr(at.atributo, 'Knowledge Base') && (
+                            <div className="mt-1 flex items-center gap-1 text-xs text-slate-600">
+                              <NumInput label={`Reaproveitados / ${aname(a)}`} disabled={readOnly} value={calcValue(a.id, at.atributo, 'reaproveitados')}
+                                onSave={(n) => saveCalc(a.id, at.atributo, 'reaproveitados', n, (g) => knowledgeGrade(n, g('total') ?? NaN))} />
+                              de
+                              <NumInput label={`Total / ${aname(a)}`} disabled={readOnly} value={calcValue(a.id, at.atributo, 'total')}
+                                onSave={(n) => saveCalc(a.id, at.atributo, 'total', n, (g) => knowledgeGrade(g('reaproveitados') ?? NaN, n))} />
+                              reaproveitados
+                            </div>
+                          )}
+                          {isAttr(at.atributo, 'CoG') && (() => {
+                            const it = attrItem(at.atributo)
+                            const lo = Number(it?.data.cog_min); const hi = Number(it?.data.cog_max)
+                            const bounds = it?.data.cog_min !== undefined && it?.data.cog_max !== undefined && lo < hi
+                            return (
+                              <div className="mt-1 flex items-center gap-1 text-xs text-slate-600">
+                                <NumInput label={`CoG (cm) / ${aname(a)}`} disabled={readOnly} value={calcValue(a.id, at.atributo, 'cog_cm')}
+                                  onSave={(n) => saveCalc(a.id, at.atributo, 'cog_cm', n, () => (bounds ? cogGrade(n, lo, hi) : null))} />
+                                cm{!bounds && <span className="text-amber-700">Defina os limites</span>}
+                              </div>
+                            )
+                          })()}
                           {rubric && nota !== undefined && nota >= 1 && (
                             <div className="mt-0.5 max-w-48 text-xs text-slate-600">{Math.round(nota)}: {rubric.niveis[Math.round(nota) - 1]}</div>
                           )}
