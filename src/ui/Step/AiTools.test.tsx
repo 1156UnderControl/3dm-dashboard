@@ -37,15 +37,15 @@ describe('AskManual save', () => {
 })
 
 describe('SuggestBar', () => {
-  it('suggest bar is hidden outside stage 1', () => {
+  it('suggest bar shows in every step except the archetype choice (4.2)', () => {
     ;(globalThis as { __noKey?: boolean }).__noKey = false
     vi.mocked(useSeason).mockReturnValue({ data: { status: 'active', model: {} }, loading: false } as never)
-    const proto = getStep('3')
-    const { unmount } = render(<MemoryRouter><SuggestBar sid="s" stepDef={proto} kindDef={proto.kinds[0]} items={[]} by="a@x" readOnly={false} /></MemoryRouter>)
+    const choice = getStep('4.2')
+    const { unmount } = render(<MemoryRouter><SuggestBar sid="s" stepDef={choice} kindDef={choice.kinds[0]} items={[]} by="a@x" readOnly={false} /></MemoryRouter>)
     expect(screen.queryByRole('button', { name: /Sugerir mais/ })).toBeNull()
     unmount()
-    const skills = getStep('1.4')
-    render(<MemoryRouter><SuggestBar sid="s" stepDef={skills} kindDef={skills.kinds[0]} items={[]} by="a@x" readOnly={false} /></MemoryRouter>)
+    const proto = getStep('3')
+    render(<MemoryRouter><SuggestBar sid="s" stepDef={proto} kindDef={proto.kinds[0]} items={[]} by="a@x" readOnly={false} /></MemoryRouter>)
     expect(screen.getByRole('button', { name: /Sugerir mais/ })).toBeInTheDocument()
   })
   it('disabled with link when no key', () => {

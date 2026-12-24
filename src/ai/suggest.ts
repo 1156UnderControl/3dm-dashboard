@@ -6,7 +6,8 @@ import { dedupeAiItems, normalizeKey, primaryText } from './toItems'
 import type { ColumnDef, ItemKindDef, StepDef } from '../threedm/template'
 import type { Item, NewItem } from '../threedm/types'
 
-const MAX_SUGGESTIONS = 10
+/** Few suggestions per click: a starting point the team accepts or rejects one by one. */
+const MAX_SUGGESTIONS = 5
 
 function columnSchema(c: ColumnDef): z.ZodType | null {
   switch (c.type) {

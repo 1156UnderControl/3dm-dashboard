@@ -33,6 +33,13 @@ describe('suggestForStep', () => {
     expect(out[0].data).not.toHaveProperty('key')
   })
 
+  test('keeps at most 5 suggestions per click', async () => {
+    const { provider, calls } = fake([{ items: ['G401', 'G402', 'G403', 'G404', 'G405', 'G406', 'G407', 'G408'].map(row) }])
+    const out = await suggestForStep(provider, { step, kind: ruleKind, seasonModel: model, existing: [] })
+    expect(out).toHaveLength(5)
+    expect(JSON.stringify(calls[0].content)).toContain('Sugira até 5 ')
+  })
+
   test('schema matches the kind columns plus key', async () => {
     const { provider, calls } = fake([{ items: [] }])
     await suggestForStep(provider, { step, kind: ruleKind, seasonModel: model, existing: [], instruction: 'foco em bumpers' })

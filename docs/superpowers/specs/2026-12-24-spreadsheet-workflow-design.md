@@ -29,7 +29,7 @@ How the team works: a group investigates a step (edits), then the whole team mee
 
 ## Anti-goals
 
-- AI filling or suggesting anything in steps 2, 3, 4.1, 4.2 ("tem que ter muito human input e a equipe discutindo").
+- Manual reading filling anything outside 1.1 and 1.2. Any AI in step 4.2 ("tem que ter muito human input e a equipe discutindo"). "Sugerir" stays in the other steps: a few suggestions per click that the team accepts or rejects one by one.
 - Pop-ups for the small calculators. Only the simplicity calculator opens a dialog.
 - Losing live collaboration, presence ("Fulano está editando"), per-field saves or history in the new cards.
 
@@ -48,7 +48,7 @@ How the team works: a group investigates a step (edits), then the whole team mee
 - **Burning questions**: a constant list in the template (the 9 from the sheet). The rules section prompt asks for answers to exactly these questions (plus at most a few extra game-specific ones), keyed so they merge into the seeded question items instead of duplicating.
 - Seed the 9 burning questions as human items of step 1.2 when a season is created (`createSeason`). Existing seasons: a "Adicionar perguntas do template" action is out of scope; the AI answers still land as AI items keyed by question.
 - *Builder call (found in review):* `dedupeAiItems` drops an AI question whose text matches an existing item, so answers to seeded questions would be lost. Rule: an AI answer to a question that already exists **fills that item's `resposta` and `citacao` only when they are empty** (one `updateItem` per item, recorded in history). Anything the team wrote is never overwritten. The preview counts these as "respostas para perguntas existentes".
-- `SuggestBar` only renders on stage-1 steps. `AskManual` stays.
+- `SuggestBar` renders in every step except 4.2, with at most 5 suggestions per click (was 10). `AskManual` stays. (Changed after the first PR draft: the user wants "Sugerir" everywhere as before; only manual reading was too broad.)
 - `toItems` mapping for removed fields stays harmless (empty arrays).
 
 ## PR 2 — Cards, presentation, prompts
