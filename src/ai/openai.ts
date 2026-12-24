@@ -21,7 +21,7 @@ export class OpenAiProvider implements AiProvider {
       res = await client.responses.create({
         model: this.model,
         instructions: req.system,
-        max_output_tokens: req.maxTokens ?? 16000,
+        max_output_tokens: req.maxTokens ?? 64000,
         input: [{ role: 'user', content }],
         // strict:false — zod schemas may have optional fields; zod validation below is the real gate.
         text: { format: { type: 'json_schema', name: req.schemaName, schema, strict: false } },
@@ -30,7 +30,7 @@ export class OpenAiProvider implements AiProvider {
       throw toAiError(e)
     }
     if (res.status === 'incomplete') {
-      throw new AiError('invalid-output', 'Resposta truncada (limite de tokens atingido). Tente com um trecho menor.')
+      throw new AiError('truncated')
     }
     let json: unknown
     try { json = JSON.parse(res.output_text) } catch { throw new AiError('invalid-output') }

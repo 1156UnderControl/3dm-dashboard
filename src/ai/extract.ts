@@ -78,6 +78,9 @@ function toBase64(bytes: Uint8Array): string {
 const isTooLarge = (e: unknown): boolean =>
   e instanceof AiError && e.code === 'request' && (e.status === 413 || /too (long|large)|request_too_large/i.test(e.message))
 
+/** The answer for this chunk is longer than max_tokens: fewer pages → fewer rules/items per answer. */
+const isTruncated = (e: unknown): boolean => e instanceof AiError && e.code === 'truncated'
+
 /** Still rate-limited after the SDK's own retries: usually one request is bigger than the per-minute token limit. */
 const isRateLimited = (e: unknown): boolean => e instanceof AiError && e.code === 'rate-limit'
 
@@ -130,14 +133,14 @@ export async function extractSeason(
         // cache: the same chunk is sent for each of the three sections.
         content: [{ type: 'pdf', base64: toBase64(bytes), cache: true } satisfies AiContent,
           { type: 'text', text: `${label} ${sec.ask}${existingKeysText(existingKeys, sec.kinds)}` }],
-        schema: sec.schema, schemaName: sec.name, maxTokens: 16000,
+        schema: sec.schema, schemaName: sec.name, maxTokens: 64000,
       })
-      // Too large or over the rate limit: split the chunk in halves and retry, recursively.
+      // Too large, truncated or over the rate limit: split the chunk in halves and retry, recursively.
       const askSplitting = async (bytes: Uint8Array, label: string): Promise<Partial<SeasonExtraction>> => {
         try {
           return await ask(bytes, label)
         } catch (e) {
-          const halves = isTooLarge(e) ? await halvePdf(bytes) : isRateLimited(e) ? await halvePdf(bytes, 4) : []
+          const halves = isTooLarge(e) || isTruncated(e) ? await halvePdf(bytes) : isRateLimited(e) ? await halvePdf(bytes, 4) : []
           if (halves.length < 2) throw e
           const results: Partial<SeasonExtraction>[] = []
           for (const [j, h] of halves.entries()) results.push(await askSplitting(h, `${label} (parte ${j + 1} de ${halves.length})`))
@@ -158,7 +161,7 @@ export async function extractSeason(
   const drafts = await provider.generate({
     system: SEASON_SYSTEM_PROMPT,
     content: [{ type: 'text', text: `${DRAFTS_ASK}${existingKeysText(existingKeys, DRAFT_KINDS)}\n\n${JSON.stringify(model)}` }],
-    schema: SectionD, schemaName: 'season_drafts', maxTokens: 16000,
+    schema: SectionD, schemaName: 'season_drafts', maxTokens: 64000,
   })
   onProgress?.(++done, total)
   return mergeExtractions([{ ...merged, ...drafts }])

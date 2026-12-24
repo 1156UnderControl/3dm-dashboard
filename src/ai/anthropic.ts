@@ -23,18 +23,20 @@ export class AnthropicProvider implements AiProvider {
     )
     let res
     try {
-      res = await client.messages.create({
+      // Streamed: the SDK refuses non-streaming requests whose max_tokens could outlast its HTTP
+      // timeout. Adaptive thinking (on by default on current models) spends from the same budget.
+      res = await client.messages.stream({
         model: this.model,
-        max_tokens: req.maxTokens ?? 16000,
+        max_tokens: req.maxTokens ?? 64000,
         system: req.system,
         messages: [{ role: 'user', content }],
         output_config: { format },
-      })
+      }).finalMessage()
     } catch (e) {
       throw toAiError(e)
     }
     if (res.stop_reason === 'max_tokens') {
-      throw new AiError('invalid-output', 'Resposta truncada (max_tokens atingido). Tente com um trecho menor.')
+      throw new AiError('truncated', 'Resposta truncada (max_tokens atingido). Tente com um trecho menor.')
     }
     if (res.stop_reason === 'refusal') throw new AiError('invalid-output', 'A IA recusou o pedido.')
     const text = res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')

@@ -21,7 +21,7 @@ async function ping(provider: ProviderId, model: string, key: string | null): Pr
     return 'Chave funcionando.'
   } catch (e) {
     // invalid-output (e.g. reasoning model ran out of tokens) means the key itself was accepted.
-    if (e instanceof AiError && e.code === 'invalid-output') return 'Chave funcionando.'
+    if (e instanceof AiError && (e.code === 'invalid-output' || e.code === 'truncated')) return 'Chave funcionando.'
     return e instanceof AiError ? aiErrorText(e) : aiErrorMessage('network')
   }
 }
