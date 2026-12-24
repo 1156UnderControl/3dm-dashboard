@@ -87,6 +87,32 @@ export function mergeExtraction(ex: SeasonExtraction, existing: Existing[]): New
   return dedupeAiItems(items, existing)
 }
 
+export interface AnswerFill { item: Item; patch: { resposta: string; citacao: string } }
+
+const blank = (v: unknown) => String(v ?? '').trim() === ''
+
+/**
+ * AI answers to questions that already exist (e.g. the seeded burning questions): mergeExtraction drops them
+ * as duplicates, so they fill the existing item instead, only when its answer and citation are both empty.
+ */
+export function answerFills(ex: SeasonExtraction, existing: Item[]): AnswerFill[] {
+  const open = new Map<string, Item>()
+  for (const e of existing) {
+    if (e.kind !== 'question' || e.state !== 'active' || !blank(e.data.resposta) || !blank(e.data.citacao)) continue
+    const p = primaryNorm('question', e.data)
+    if (p && !open.has(p)) open.set(p, e)
+  }
+  const fills: AnswerFill[] = []
+  for (const q of ex.questions) {
+    const p = primaryNorm('question', { pergunta: q.pergunta })
+    const target = p ? open.get(p) : undefined
+    if (!target || blank(q.resposta)) continue
+    open.delete(p)
+    fills.push({ item: target, patch: { resposta: q.resposta.trim(), citacao: (q.citacao ?? '').trim() } })
+  }
+  return fills
+}
+
 /** Count of new items per stepId (for the preview). */
 export function countByStep(items: NewItem[]): Record<string, number> {
   const c: Record<string, number> = {}

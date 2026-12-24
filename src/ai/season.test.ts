@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
 import { emptyExtraction, type SeasonExtraction } from './seasonSchema'
 import { extractSeason, mergeExtractions, splitPdf } from './extract'
-import { dedupeAiItems, mergeExtraction, normalizeKey } from './toItems'
+import { answerFills, dedupeAiItems, mergeExtraction, normalizeKey } from './toItems'
 import { AiError } from './errors'
 import type { AiProvider, AiRequest } from './provider'
 import type { Item } from '../threedm/types'
@@ -286,5 +286,32 @@ describe('enum fields in the extraction schema', () => {
     const proto = { key: 'p', subsistema: 's', conceito: 'c', pergunta: 'q', fidelidade: 'Análise 2D' }
     expect(SeasonExtraction.safeParse({ ...base, prototypeDraft: [proto] }).success).toBe(true)
     expect(SeasonExtraction.safeParse({ ...base, prototypeDraft: [{ ...proto, fidelidade: 'Alta' }] }).success).toBe(false)
+  })
+})
+
+describe('answers to existing questions', () => {
+  const seeded = (patch: Partial<Item> = {}, data: Record<string, unknown> = {}) => item({
+    id: 'q1', stepId: '1.2', kind: 'question', origin: 'human',
+    data: { pergunta: 'Qual o limite de altura?', resposta: '', citacao: '', ...data }, ...patch,
+  })
+  const answer = ex({ questions: [{ key: 'altura', pergunta: '  qual o LIMITE de altura? ', resposta: '30in', citacao: 'R104' }] })
+
+  test('fills empty seeded questions', () => {
+    const fills = answerFills(answer, [seeded()])
+    expect(fills.map((f) => [f.item.id, f.patch])).toEqual([['q1', { resposta: '30in', citacao: 'R104' }]])
+    expect(mergeExtraction(answer, [seeded()]).filter((i) => i.kind === 'question')).toEqual([])
+  })
+
+  test('does not fill answered questions', () => {
+    expect(answerFills(answer, [seeded({}, { resposta: '30 in' })])).toEqual([])
+  })
+
+  test('does not fill rejected questions', () => {
+    expect(answerFills(answer, [seeded({ state: 'rejected' })])).toEqual([])
+  })
+
+  test('new questions still become AI items', () => {
+    expect(answerFills(answer, [])).toEqual([])
+    expect(mergeExtraction(answer, []).map((i) => i.aiKey)).toEqual(['question:altura'])
   })
 })

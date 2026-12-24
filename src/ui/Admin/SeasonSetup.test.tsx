@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
   season: { id: 's26', name: 'REBUILT', year: 2026, status: 'active', createdAt: 1 } as Record<string, unknown>,
   extract: vi.fn(), createItems: vi.fn(async (_d: unknown, _s: string, _b: string, items: unknown[]) => items.length),
   updateDoc: vi.fn(async () => {}), getDocs: vi.fn(async () => ({ docs: [] as unknown[] })),
-  put: vi.fn(async () => {}), get: vi.fn(async () => null),
+  put: vi.fn(async () => {}), get: vi.fn(async () => null), updateItem: vi.fn(async () => {}),
 }))
 vi.mock('../../firebase', () => ({ db: {} }))
 vi.mock('../../data/hooks', () => ({ useSeason: () => ({ data: h.season, loading: false, error: null }) }))
@@ -19,7 +19,7 @@ vi.mock('../../data/config', async (orig) => ({ ...(await orig<typeof import('..
 vi.mock('../../ai/keys', async (orig) => ({ ...(await orig<typeof import('../../ai/keys')>()), useTeamKeys: () => ({ anthropic: 'k' }) }))
 vi.mock('../../ai/extract', () => ({ extractSeason: (...a: unknown[]) => h.extract(...a) }))
 vi.mock('../../ai/pdfCache', () => ({ pdfCache: { put: h.put, get: h.get } }))
-vi.mock('../../data/items', () => ({ createItems: h.createItems }))
+vi.mock('../../data/items', () => ({ createItems: h.createItems, updateItem: h.updateItem }))
 vi.mock('firebase/firestore', async (orig) => ({
   ...(await orig<typeof import('firebase/firestore')>()),
   getDocs: h.getDocs, updateDoc: h.updateDoc,
@@ -139,6 +139,20 @@ describe('SeasonSetup', () => {
   test('describes that only 1.1 and 1.2 are filled', () => {
     renderPage()
     expect(screen.getByText(/preenche o Resumo \(1\.1\) e a Decomposição do jogo \(1\.2\)/)).toBeInTheDocument()
+  })
+
+  test('answers to existing questions are applied on add', async () => {
+    const seededQ = { id: 'q1', stepId: '1.2', kind: 'question', origin: 'human', state: 'active', order: 1,
+      data: { pergunta: 'Qual o limite de altura?', resposta: '', citacao: '' } }
+    h.getDocs.mockImplementation(async () => ({ docs: [{ id: 'q1', data: () => { const { id: _id, ...rest } = seededQ; void _id; return rest } }] }))
+    h.extract.mockResolvedValue({ ...emptyExtraction(), gameName: 'G', questions: [{ key: 'altura', pergunta: 'Qual o limite de altura?', resposta: '30in', citacao: 'R104' }] })
+    renderPage()
+    pick()
+    fireEvent.click(await screen.findByText('Ler manual com IA'))
+    expect(await screen.findByText('1 resposta para perguntas existentes')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Adicionar ao 3DM'))
+    await screen.findByText(/1 resposta preenchida/)
+    expect(h.updateItem).toHaveBeenCalledWith({}, 's26', 'a@b.c', expect.objectContaining({ id: 'q1' }), { resposta: '30in', citacao: 'R104' })
   })
 
   test('archived season is read-only', () => {
