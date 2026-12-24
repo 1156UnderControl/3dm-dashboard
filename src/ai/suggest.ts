@@ -51,7 +51,7 @@ export async function suggestForStep(provider: AiProvider, input: SuggestInput):
     `Itens existentes:\n${JSON.stringify(current)}`,
   ].filter(Boolean).join('\n\n')
   const res = await provider.generate({
-    system: SEASON_SYSTEM_PROMPT, content: [{ type: 'text', text }], schema, schemaName: `suggest_${kind.kind}`, maxTokens: 8000,
+    system: SEASON_SYSTEM_PROMPT, content: [{ type: 'text', text }], schema, schemaName: `suggest_${kind.kind}`,
   })
   const fresh: NewItem[] = res.items.slice(0, MAX_SUGGESTIONS).map(({ key, ...data }) => ({
     stepId: step.id, kind: kind.kind, data, origin: 'ai',
@@ -74,7 +74,7 @@ export async function askManual(
   provider: AiProvider, pdf: Uint8Array | null, seasonModel: SeasonExtraction, question: string,
 ): Promise<{ answer: string; citacao: string }> {
   const ask = (content: AiContent[]) => provider.generate({
-    system: SEASON_SYSTEM_PROMPT, content, schema: ManualAnswer, schemaName: 'manual_answer', maxTokens: 4000,
+    system: SEASON_SYSTEM_PROMPT, content, schema: ManualAnswer, schemaName: 'manual_answer',
   })
   const q = `Pergunta: ${question}\n\nResponda em português, cite o ID da regra ou a seção do manual em "citacao". Use encontrado=false se o trecho recebido não responde à pergunta.`
   if (!pdf) {

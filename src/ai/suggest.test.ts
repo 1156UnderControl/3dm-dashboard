@@ -41,6 +41,7 @@ describe('suggestForStep', () => {
       .toEqual(['categoria', 'key', 'penalidade', 'porque', 'regra', 'texto'])
     expect(calls[0].content.every((c) => c.type === 'text')).toBe(true)
     expect(JSON.stringify(calls[0].content)).toContain('foco em bumpers')
+    expect(calls[0].maxTokens).toBeUndefined() // provider default (64k): thinking spends from it too
   })
 })
 
@@ -66,6 +67,7 @@ describe('askManual', () => {
     await askManual(provider, await makePdf(3), model, 'Q')
     expect(calls).toHaveLength(1)
     expect(calls[0].content.some((c) => c.type === 'pdf')).toBe(true)
+    expect(calls[0].maxTokens).toBeUndefined()
   })
 
   test('multi-chunk stops at first encontrado', async () => {

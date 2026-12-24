@@ -11,7 +11,7 @@ export const MODEL_OPTIONS: Record<AppConfig['aiProvider'], { id: string; label:
   anthropic: [
     { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 — equilíbrio (recomendado)' },
     { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 — mais capaz, ~2× o custo' },
-    { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 — mais barato e rápido' },
+    { id: 'claude-haiku-4-5', label: 'Claude Haiku 4.5 — mais barato e rápido' },
     { id: 'claude-fable-5-1', label: 'Claude Fable 5.1 — máximo, ~5× o custo' },
   ],
   openai: [
