@@ -1,7 +1,20 @@
 export type ColumnType =
   | 'text' | 'longtext' | 'number' | 'enum' | 'link' | 'image' | 'person' | 'date' | 'bool';
-export interface ColumnDef { key: string; label: string; type: ColumnType; options?: string[] }
-export interface ItemKindDef { kind: string; label: string; columns: ColumnDef[] }
+export interface ColumnDef { key: string; label: string; type: ColumnType; options?: string[]; placeholder?: string }
+/** How a kind shows as cards: values are column keys of that kind (except groupOrder/groupLabels entries). */
+export interface CardDef {
+  title: string;
+  badges?: string[];
+  /** Items are shown in blocks per value of this column. */
+  groupBy?: string;
+  groupOrder?: string[];
+  groupLabels?: Record<string, string>;
+  /** Columns shown as chips (split on ; , or new line). */
+  tags?: string[];
+  /** Secondary columns, shown smaller. */
+  muted?: string[];
+}
+export interface ItemKindDef { kind: string; label: string; columns: ColumnDef[]; card?: CardDef }
 export type StepView = 'table' | 'priority-board' | 'decision-matrix' | 'cad-flow';
 export interface StepDef {
   id: string;
@@ -11,6 +24,8 @@ export interface StepDef {
   guidance?: string;
   view: StepView;
   kinds: ItemKindDef[];
+  /** What "Copiar prompt" asks Claude for in this step. */
+  prompt?: string;
 }
 
 export const STAGES: { stage: 1 | 2 | 3 | 4 | 5; title: string }[] = [
@@ -26,17 +41,23 @@ const lt = (key: string, label: string): ColumnDef => ({ key, label, type: 'long
 const num = (key: string, label: string): ColumnDef => ({ key, label, type: 'number' });
 const en = (key: string, label: string, options: string[]): ColumnDef => ({ key, label, type: 'enum', options });
 const col = (type: ColumnType, key: string, label: string): ColumnDef => ({ key, label, type });
+const NIVEIS = ['Classificatórias regional', 'Eliminatórias regional', 'Classificatórias mundial', 'Eliminatórias mundial', 'Einstein'];
 
 export const STEPS: StepDef[] = [
   {
     id: '1.1', stage: 1, title: 'Resumo', view: 'table',
     description: 'Resumo das pontuações do jogo e como atingir os RPs (ranking points).',
     guidance: 'Liste as ações que valem pontos, em qual período da partida ocorrem e quanto valem. Registre também cada RP, seu requisito e se depende da aliança.',
+    prompt: 'Crie, como artefato HTML com SVG, um mapa da quadra visto de cima com as zonas, onde ficam as peças de jogo e onde cada ação pontua, com uma legenda dos pontos por período.',
     kinds: [
+      { kind: 'field', label: 'Mapa da quadra', columns: [
+        col('image', 'imagem', 'Imagem da quadra (vista de cima)'), t('legenda', 'Legenda')], card: { title: 'legenda' } },
       { kind: 'scoring', label: 'Pontuação', columns: [
-        t('acao', 'Ação'), t('periodo', 'Período'), num('pontos', 'Pontos'), t('observacao', 'Observação')] },
+        t('acao', 'Ação'), t('periodo', 'Período'), num('pontos', 'Pontos'), t('observacao', 'Observação')],
+        card: { title: 'acao', badges: ['periodo', 'pontos'], muted: ['observacao'] } },
       { kind: 'rp', label: 'Ranking Point', columns: [
-        t('nome', 'Nome'), lt('requisito', 'Requisito'), col('bool', 'depende_alianca', 'Depende da aliança?')] },
+        t('nome', 'Nome'), lt('requisito', 'Requisito'), col('bool', 'depende_alianca', 'Depende da aliança?')],
+        card: { title: 'nome', badges: ['depende_alianca'] } },
     ],
   },
   {
@@ -46,19 +67,26 @@ export const STEPS: StepDef[] = [
     kinds: [
       { kind: 'rule', label: 'Regra', columns: [
         t('regra', 'Regra'), lt('texto', 'Escrita da regra'), lt('porque', 'Por que é importante?'),
-        t('penalidade', 'Penalidade'), en('categoria', 'Categoria', ['Gameplay', 'Robô', 'Bumper', 'Outros'])] },
-      { kind: 'question', label: 'Pergunta', columns: [
-        t('pergunta', 'Pergunta'), lt('resposta', 'Resposta'), t('citacao', 'Citação')] },
+        t('penalidade', 'Penalidade'), en('categoria', 'Categoria', ['Gameplay', 'Robô', 'Bumper', 'Outros'])],
+        card: {
+          title: 'regra', badges: ['penalidade'], groupBy: 'categoria', groupOrder: ['Gameplay', 'Robô', 'Bumper', 'Outros'],
+          groupLabels: { Gameplay: 'Regras de jogo', 'Robô': 'Regras do robô', Bumper: 'BUMPER', Outros: 'Outras regras' }, muted: ['texto'],
+        } },
+      { kind: 'question', label: 'Burning question', columns: [
+        t('pergunta', 'Pergunta'), lt('resposta', 'Resposta'), t('citacao', 'Citação')], card: { title: 'pergunta', muted: ['citacao'] } },
     ],
   },
   {
     id: '1.3', stage: 1, title: 'Simulador de pontuação', view: 'table',
     description: 'Calculadora de pontuação para simular diferentes partidas.',
-    guidance: 'Descreva cada cenário com os parâmetros do robô e o cronograma da partida, registre a pontuação obtida e o que se conclui dela.',
+    guidance: 'Cole o link da calculadora de pontuação da equipe (por exemplo, a feita com o Claude a partir do "Copiar prompt") e registre os cenários simulados com a pontuação e o que se conclui deles.',
+    prompt: 'Crie, como artefato HTML interativo, uma calculadora de pontuação: parâmetros do robô (coleta por segundo, capacidade, fire rate, tempo de deslocamento), cronograma da partida por período e pontuação total, com a opção de comparar cenários.',
     kinds: [
+      { kind: 'calculator', label: 'Calculadora', columns: [
+        col('link', 'link', 'Link da calculadora'), lt('observacoes', 'Observações')], card: { title: 'link' } },
       { kind: 'scenario', label: 'Cenário', columns: [
         t('nome', 'Nome'), lt('parametros', 'Parâmetros'), lt('cronograma', 'Cronograma'),
-        num('pontuacao', 'Pontuação'), t('conclusao', 'Conclusão')] },
+        num('pontuacao', 'Pontuação'), t('conclusao', 'Conclusão')], card: { title: 'nome', badges: ['pontuacao'] } },
     ],
   },
   {
@@ -67,9 +95,9 @@ export const STEPS: StepDef[] = [
     guidance: 'Para cada fase da competição, defina o papel de cada robô da aliança e do human player, e o que isso implica para o nosso robô.',
     kinds: [
       { kind: 'role-scenario', label: 'Papel por partida', columns: [
-        en('nivel', 'Nível', ['Classificatórias regional', 'Eliminatórias regional', 'Classificatórias mundial', 'Eliminatórias mundial', 'Einstein']),
+        en('nivel', 'Nível', NIVEIS),
         col('person', 'autor', 'Autor'), t('robo1', 'Robô 1'), t('robo2', 'Robô 2'), t('robo3', 'Robô 3'),
-        t('human_player', 'Human player'), t('conclusao', 'Conclusão')] },
+        t('human_player', 'Human player'), t('conclusao', 'Conclusão')], card: { title: 'autor', groupBy: 'nivel', groupOrder: NIVEIS } },
     ],
   },
   {
@@ -78,7 +106,8 @@ export const STEPS: StepDef[] = [
     guidance: 'Liste as possíveis habilidades do robô e os KPIs (indicadores-chave de desempenho) que medem quão bem cada uma é executada.',
     kinds: [
       { kind: 'skill', label: 'Habilidade', columns: [
-        t('categoria', 'Categoria'), t('habilidade', 'Habilidade'), lt('kpis', 'KPIs')] },
+        t('categoria', 'Categoria'), t('habilidade', 'Habilidade'), lt('kpis', 'KPIs')],
+        card: { title: 'habilidade', groupBy: 'categoria', tags: ['kpis'] } },
     ],
   },
   {
@@ -88,17 +117,20 @@ export const STEPS: StepDef[] = [
     kinds: [
       { kind: 'reference', label: 'Referência', columns: [
         t('acao', 'Ação do jogo atual'), t('jogo_ano', 'Ano / Jogo similar'), t('robo_referencia', 'Robô referência'),
-        col('link', 'link', 'Link'), t('mecanismo', 'Mecanismo'), lt('observacoes', 'Observações'), col('image', 'foto', 'Foto')] },
+        col('link', 'link', 'Link'), t('mecanismo', 'Mecanismo'), lt('observacoes', 'Observações'), col('image', 'foto', 'Foto')],
+        card: { title: 'acao', badges: ['jogo_ano'], muted: ['observacoes'] } },
     ],
   },
   {
     id: '1.6', stage: 1, title: 'Autônomos', view: 'table',
     description: 'Possíveis rotinas autônomas; revisitar após a week 1.',
     guidance: 'Descreva cada rotina, suas variações e ações, o tempo que leva e quantos pontos rende sozinha e em conjunto com a aliança.',
+    prompt: 'Desenhe, como artefato HTML com SVG sobre o mapa da quadra, as rotas de cada autônomo listado, com o tempo estimado de cada trecho e os pontos.',
     kinds: [
       { kind: 'auto', label: 'Autônomo', columns: [
         t('nome', 'Nome'), lt('descricao', 'Descrição'), lt('variacoes', 'Variações'), lt('acoes', 'Ações'),
-        num('tempo_s', 'Tempo (s)'), num('pontos_solo', 'Pontos solo'), num('pontos_alianca', 'Pontos com aliança')] },
+        num('tempo_s', 'Tempo (s)'), num('pontos_solo', 'Pontos solo'), num('pontos_alianca', 'Pontos com aliança')],
+        card: { title: 'nome', badges: ['tempo_s', 'pontos_solo', 'pontos_alianca'] } },
     ],
   },
   {
@@ -109,7 +141,7 @@ export const STEPS: StepDef[] = [
       { kind: 'priority', label: 'Prioridade', columns: [
         t('item', 'Item'), en('bucket', 'Categoria', ['Precisamos', 'Queremos', 'Seria bom', 'Ignorar']),
         t('meta', 'Meta'), lt('motivo', 'Motivo')] },
-      { kind: 'role', label: 'Papel do robô', columns: [t('papel', 'Papel'), lt('descricao', 'Descrição')] },
+      { kind: 'role', label: 'Papel do robô', columns: [t('papel', 'Papel'), lt('descricao', 'Descrição')], card: { title: 'papel' } },
     ],
   },
   {
@@ -118,9 +150,11 @@ export const STEPS: StepDef[] = [
     guidance: 'O objetivo desta aba não é listar "coisas para construir", mas sim "perguntas para responder". Ruim: "Ver se chuta longe". Bom: "Qual a compressão ideal (em mm) para a nota de precisão desejada?".',
     kinds: [
       { kind: 'prototype', label: 'Protótipo', columns: [
-        t('subsistema', 'Subsistema'), t('conceito', 'Conceito proposto'), lt('pergunta', 'Pergunta'),
+        t('subsistema', 'Subsistema'), t('conceito', 'Conceito proposto'),
+        { ...lt('pergunta', 'Pergunta'), placeholder: 'Ex.: "Qual a compressão ideal (em mm) para a precisão desejada?", não "Ver se chuta longe".' },
         en('fidelidade', 'Fidelidade necessária', ['Análise 2D', 'Protótipo físico simples', 'Protótipo físico complexo']),
-        t('responsaveis', 'Responsáveis'), lt('obs', 'Observações'), lt('conclusao', 'Conclusões')] },
+        t('responsaveis', 'Responsáveis'), lt('obs', 'Observações'), lt('conclusao', 'Conclusões')],
+        card: { title: 'conceito', badges: ['fidelidade'], groupBy: 'subsistema', muted: ['obs'] } },
     ],
   },
   {
@@ -130,7 +164,7 @@ export const STEPS: StepDef[] = [
     kinds: [
       { kind: 'archetype', label: 'Arquétipo', columns: [
         t('nome', 'Nome'), col('image', 'imagem2d', 'Imagem 2D'), col('image', 'imagem3d', 'Imagem 3D'),
-        lt('habilidades', 'Habilidades'), lt('observacoes', 'Observações')] },
+        lt('habilidades', 'Habilidades'), lt('observacoes', 'Observações')], card: { title: 'nome' } },
     ],
   },
   {
@@ -151,7 +185,8 @@ export const STEPS: StepDef[] = [
     guidance: 'Traduza a estratégia em números. Cada requisito deve ter uma métrica alvo mensurável e as restrições que se aplicam.',
     kinds: [
       { kind: 'requirement', label: 'Requisito', columns: [
-        t('subsistema', 'Subsistema'), lt('requisito', 'Requisito funcional'), lt('metrica', 'Métrica alvo'), lt('restricoes', 'Restrições')] },
+        t('subsistema', 'Subsistema'), lt('requisito', 'Requisito funcional'), lt('metrica', 'Métrica alvo'), lt('restricoes', 'Restrições')],
+        card: { title: 'requisito', groupBy: 'subsistema' } },
     ],
   },
   {
@@ -173,7 +208,8 @@ export const STEPS: StepDef[] = [
     guidance: 'A cada revisão, anote a data, o subsistema revisado e as considerações levantadas.',
     kinds: [
       { kind: 'review', label: 'Revisão', columns: [
-        col('date', 'data', 'Data'), t('subsistema', 'Subsistema'), lt('consideracoes', 'Considerações')] },
+        col('date', 'data', 'Data'), t('subsistema', 'Subsistema'), lt('consideracoes', 'Considerações')],
+        card: { title: 'subsistema', groupBy: 'data' } },
     ],
   },
 ];

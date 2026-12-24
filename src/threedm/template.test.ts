@@ -50,3 +50,30 @@ describe('3DM template', () => {
     expect(getStep('1.3.2').kinds[0].kind).toBe('role-scenario');
   });
 });
+
+describe('card layout', () => {
+  const kinds = STEPS.flatMap((s) => s.kinds)
+  test('every card config references columns of its kind', () => {
+    for (const k of kinds.filter((x) => x.card)) {
+      const cols = k.columns.map((c) => c.key)
+      const c = k.card!
+      for (const key of [c.title, c.groupBy, ...(c.badges ?? []), ...(c.tags ?? []), ...(c.muted ?? [])].filter(Boolean)) {
+        expect(cols, `${k.kind}.${key}`).toContain(key)
+      }
+    }
+  })
+  test('every list step kind has a card', () => {
+    for (const s of STEPS.filter((x) => x.view === 'table')) for (const k of s.kinds) expect(k.card, `${s.id}/${k.kind}`).toBeDefined()
+  })
+  test('1.1 starts with the field image and 1.3 with the calculator link', () => {
+    const field = getStep('1.1').kinds[0]
+    expect(field.kind).toBe('field')
+    expect(field.columns.find((c) => c.key === 'imagem')?.type).toBe('image')
+    const calc = getStep('1.3').kinds[0]
+    expect(calc.kind).toBe('calculator')
+    expect(calc.columns.find((c) => c.key === 'link')?.type).toBe('link')
+  })
+  test('prompts for 1.1, 1.3 and 1.6', () => {
+    for (const id of ['1.1', '1.3', '1.6']) expect(getStep(id).prompt?.length).toBeGreaterThan(20)
+  })
+})
