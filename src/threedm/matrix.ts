@@ -5,7 +5,7 @@ export interface MatrixInput {
   attributes: { atributo: string; peso: number }[];
   scores: { archetypeId: string; attribute: string; nota: number }[];
 }
-export interface MatrixResult { coveragePct: number; weighted: number; finalPct: number; missingNeeds: string[] }
+export interface MatrixResult { coveragePct: number; finalPct: number; missingNeeds: string[] }
 
 export function scoreMatrix(input: MatrixInput): Record<string, MatrixResult> {
   const { archetypes, priorities, coverage, attributes, scores } = input;
@@ -21,8 +21,24 @@ export function scoreMatrix(input: MatrixInput): Record<string, MatrixResult> {
       const nota = scores.find((x) => x.archetypeId === arch && x.attribute === a.atributo)?.nota ?? 0;
       return s + a.peso * nota;
     }, 0);
-    const weighted = totalPeso === 0 ? 0 : sum / (totalPeso * 5);
-    out[arch] = { coveragePct, weighted, finalPct: Math.round((100 * (coveragePct + weighted)) / 2), missingNeeds };
+    // As in the team's spreadsheet: weighted average of 1–5 grades mapped to 0–100%; coverage is reported apart.
+    const finalPct = totalPeso === 0 ? 0 : Math.min(100, Math.max(0, Math.round((100 * (sum / totalPeso - 1)) / 4)));
+    out[arch] = { coveragePct, finalPct, missingNeeds };
   }
   return out;
+}
+
+/**
+ * The top-scoring archetype vs. one that covers more priorities and is at most 5 points behind
+ * (the most-covering such rival); null when there is none.
+ */
+export function closeCall(result: Record<string, MatrixResult>, archetypes: string[]): { top: string; rival: string } | null {
+  const ids = archetypes.filter((a) => result[a]);
+  if (ids.length < 2) return null;
+  const top = ids.reduce((best, a) => (result[a].finalPct > result[best].finalPct ? a : best), ids[0]);
+  const t = result[top];
+  const rivals = ids.filter((a) => a !== top && result[a].coveragePct > t.coveragePct && t.finalPct - result[a].finalPct <= 5);
+  if (!rivals.length) return null;
+  const rival = rivals.reduce((best, a) => (result[a].coveragePct > result[best].coveragePct ? a : best), rivals[0]);
+  return { top, rival };
 }
