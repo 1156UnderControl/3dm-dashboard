@@ -67,6 +67,23 @@ describe('SeasonSetup', () => {
     expect(h.updateDoc).toHaveBeenCalledWith({}, { model: expect.objectContaining({ gameName: 'REBUILT' }) })
   })
 
+  test('reading the manual shows a determinate progress bar', async () => {
+    let finish: (v: unknown) => void = () => {}
+    h.extract.mockImplementation(async (_p: unknown, _b: unknown, onProgress: (d: number, t: number) => void) => {
+      onProgress(3, 7)
+      return new Promise((r) => { finish = r })
+    })
+    renderPage()
+    pick()
+    fireEvent.click(await screen.findByText('Ler manual com IA'))
+    const bar = await screen.findByRole('progressbar', { name: /Lendo parte 2 de 2/ })
+    expect(bar).toHaveAttribute('aria-valuenow', '43')
+    expect(screen.getByText('Ler manual com IA')).toHaveAttribute('aria-busy', 'true')
+    finish({ ...emptyExtraction(), gameName: 'G' })
+    await screen.findByText(/itens novos/)
+    expect(screen.queryByRole('progressbar')).toBeNull()
+  })
+
   test('retry after a partial save failure re-dedupes and writes only missing items', async () => {
     const r = (key: string) => ({ key, texto: 't', porque: 'p', penalidade: 'x', categoria: 'Gameplay' })
     h.extract.mockResolvedValue({ ...emptyExtraction(), gameName: 'REBUILT', rules: [r('G403'), r('G407'), r('R103')] })

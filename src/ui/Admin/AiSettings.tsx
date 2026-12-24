@@ -5,6 +5,7 @@ import { clearKey, getKey, keyHint, resolveKey, setKey, setTeamKey, useTeamKeys,
 import { AiError, aiErrorMessage, aiErrorText, getProviderWithKey } from '../../ai/provider'
 import { DEFAULT_MODELS, MODEL_OPTIONS, setAppConfig, useAppConfig } from '../../data/config'
 import { db } from '../../firebase'
+import Button from '../common/Button'
 
 const PROVIDER_LABEL: Record<ProviderId, string> = { anthropic: 'Anthropic', openai: 'OpenAI' }
 const OTHER = '__other__'
@@ -37,6 +38,7 @@ export default function AiSettings() {
   const [model, setModel] = useState<string | null>(null)
   const [msg, setMsg] = useState('')
   const [teamMsg, setTeamMsg] = useState('')
+  const [testing, setTesting] = useState<'personal' | 'team' | null>(null)
   const p = config.aiProvider
   const options = MODEL_OPTIONS[p]
   // Show the free-text field when "Outro…" was picked or the saved model isn't in the list.
@@ -48,6 +50,10 @@ export default function AiSettings() {
   const savePersonal = () => { if (draft.trim()) { setKey(p, draft.trim()); setDraft(''); setMsg(''); bump((n) => n + 1) } }
   const removePersonal = () => { clearKey(p); setMsg(''); bump((n) => n + 1) }
   const changeConfig = (aiProvider: ProviderId, m: string) => setAppConfig(db, { aiProvider, model: m })
+  const test = async (which: 'personal' | 'team', key: string | null, show: (m: string) => void) => {
+    setTesting(which); show('')
+    try { show(await ping(p, config.model, key)) } finally { setTesting(null) }
+  }
 
   return (
     <div className="max-w-xl space-y-8">
@@ -92,12 +98,12 @@ export default function AiSettings() {
         <div className="flex gap-2">
           <input type="password" autoComplete="off" aria-label="Chave pessoal" className="flex-1 rounded border px-2 py-1"
             value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={personal ? 'Substituir chave' : 'Colar chave'} />
-          <button className="rounded bg-slate-800 px-3 py-1 text-white" onClick={savePersonal}>Salvar</button>
+          <Button variant="primary" disabled={!draft.trim()} onClick={savePersonal}>Salvar</Button>
         </div>
         <div className="flex gap-2">
-          <button className="rounded border px-3 py-1 disabled:opacity-50" disabled={!active}
-            onClick={async () => { setMsg('Testando…'); setMsg(await ping(p, config.model, personal ?? team[p] ?? null)) }}>Testar chave</button>
-          <button className="rounded border px-3 py-1 disabled:opacity-50" disabled={!personal} onClick={removePersonal}>Remover chave</button>
+          <Button busy={testing === 'personal'} disabled={!active}
+            onClick={() => void test('personal', personal ?? team[p] ?? null, setMsg)}>Testar chave</Button>
+          <Button variant="destructive" disabled={!personal} onClick={removePersonal}>Remover chave</Button>
         </div>
         {msg && <p role="status" className="text-sm">{msg}</p>}
       </section>
@@ -110,14 +116,17 @@ export default function AiSettings() {
           <div className="flex gap-2">
             <input type="password" autoComplete="off" aria-label="Chave da equipe" className="flex-1 rounded border px-2 py-1"
               value={teamDraft} onChange={(e) => setTeamDraft(e.target.value)} placeholder={team[p] ? 'Substituir chave da equipe' : 'Colar chave da equipe'} />
-            <button className="rounded bg-slate-800 px-3 py-1 text-white"
-              onClick={async () => { if (teamDraft.trim()) { await setTeamKey(db, by, p, teamDraft.trim()); setTeamDraft(''); setTeamMsg('') } }}>Salvar chave da equipe</button>
+            <Button variant="primary" disabled={!teamDraft.trim()}
+              onClick={async () => { if (teamDraft.trim()) { await setTeamKey(db, by, p, teamDraft.trim()); setTeamDraft(''); setTeamMsg('Chave da equipe salva.') } }}>Salvar chave da equipe</Button>
           </div>
           <div className="flex gap-2">
-            <button className="rounded border px-3 py-1 disabled:opacity-50" disabled={!team[p]}
-              onClick={async () => { setTeamMsg('Testando…'); setTeamMsg(await ping(p, config.model, team[p] ?? null)) }}>Testar chave da equipe</button>
-            <button className="rounded border px-3 py-1 disabled:opacity-50" disabled={!team[p]}
-              onClick={async () => { await setTeamKey(db, by, p, null); setTeamMsg('') }}>Remover chave da equipe</button>
+            <Button busy={testing === 'team'} disabled={!team[p]}
+              onClick={() => void test('team', team[p] ?? null, setTeamMsg)}>Testar chave da equipe</Button>
+            <Button variant="destructive" disabled={!team[p]}
+              onClick={async () => {
+                if (!window.confirm('Remover a chave da equipe? Os membros sem chave pessoal ficam sem IA.')) return
+                await setTeamKey(db, by, p, null); setTeamMsg('')
+              }}>Remover chave da equipe</Button>
           </div>
           {teamMsg && <p role="status" className="text-sm">{teamMsg}</p>}
         </section>

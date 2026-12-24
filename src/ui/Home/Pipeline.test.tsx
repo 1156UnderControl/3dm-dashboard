@@ -24,6 +24,13 @@ const renderPipeline = (extra: Partial<React.ComponentProps<typeof Pipeline>> = 
 )
 
 describe('Pipeline', () => {
+  it('while loading shows a skeleton, not default statuses', () => {
+    renderPipeline({ loading: true })
+    expect(screen.queryAllByTestId('step-card')).toHaveLength(0)
+    expect(screen.queryByText('Não iniciado')).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando')
+  })
+
   it('renders 5 columns with 7/1/1/2/3 steps', () => {
     renderPipeline()
     const cols = screen.getAllByTestId('stage-column')

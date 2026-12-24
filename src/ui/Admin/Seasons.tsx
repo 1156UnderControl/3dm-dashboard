@@ -4,9 +4,12 @@ import { db } from '../../firebase'
 import { useCurrentMember } from '../../auth/context'
 import { archiveSeason, createSeason, reopenSeason } from '../../data/seasons'
 import { useSeasons } from '../../data/hooks'
+import Button from '../common/Button'
+import { buttonClass } from '../common/buttonClass'
+import { SkeletonList } from '../common/Loading'
 
 export default function Seasons() {
-  const { data: seasons } = useSeasons()
+  const { data: seasons, loading } = useSeasons()
   const { user } = useCurrentMember()
   const [name, setName] = useState('')
   const [year, setYear] = useState('2026')
@@ -22,23 +25,25 @@ export default function Seasons() {
     <section>
       <h2 className="mb-3 text-xl font-semibold">Temporadas</h2>
       <form onSubmit={submit} className="mb-4 flex flex-wrap gap-2">
-        <input aria-label="Nome" placeholder="REBUILT 2026" value={name} onChange={(e) => setName(e.target.value)} className="min-w-0 flex-1 rounded border px-2 py-1" />
-        <input aria-label="Ano" type="number" value={year} onChange={(e) => setYear(e.target.value)} className="w-24 rounded border px-2 py-1" />
-        <button type="submit" className="rounded bg-blue-600 px-3 py-1 text-white">Criar temporada</button>
+        <input aria-label="Nome" placeholder="REBUILT 2026" value={name} onChange={(e) => setName(e.target.value)} className="min-h-9 min-w-0 flex-1 rounded-md border px-2" />
+        <input aria-label="Ano" type="number" value={year} onChange={(e) => setYear(e.target.value)} className="min-h-9 w-24 rounded-md border px-2" />
+        <Button type="submit" variant="primary" disabled={!name.trim()}>Criar temporada</Button>
       </form>
-      <ul className="divide-y rounded border bg-white">
+      {loading ? <SkeletonList rows={2} /> : seasons.length === 0 ? (
+        <p className="rounded-md border border-dashed bg-white p-4 text-sm text-slate-600">Nenhuma temporada ainda. Crie a do ano com o nome do jogo.</p>
+      ) : <ul className="divide-y rounded-md border bg-white">
         {seasons.map((s) => (
           <li key={s.id} className="flex items-center justify-between gap-2 px-3 py-2">
             <span>{s.name} ({s.year}) <span className="text-sm text-slate-500">{s.status === 'active' ? 'ativa' : 'arquivada'}</span></span>
             {s.status === 'active'
-              ? <span className="flex gap-3">
-                  <Link className="text-sm text-blue-600" to={`/s/${s.id}/setup`}>Configurar pelo manual</Link>
-                  <button className="text-sm text-red-600" onClick={() => archiveSeason(db, s.id)}>Arquivar</button>
+              ? <span className="flex gap-2">
+                  <Link className={buttonClass('secondary', 'sm')} to={`/s/${s.id}/setup`}>Configurar pelo manual</Link>
+                  <Button size="sm" variant="plain" onClick={() => void archiveSeason(db, s.id)}>Arquivar</Button>
                 </span>
-              : <button className="text-sm text-blue-600" onClick={() => reopenSeason(db, s.id)}>Reabrir</button>}
+              : <Button size="sm" variant="plain" onClick={() => void reopenSeason(db, s.id)}>Reabrir</Button>}
           </li>
         ))}
-      </ul>
+      </ul>}
     </section>
   )
 }

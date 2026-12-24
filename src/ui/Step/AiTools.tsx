@@ -11,6 +11,8 @@ import { askManual, suggestForStep } from '../../ai/suggest'
 import { pdfCache } from '../../ai/pdfCache'
 import type { ItemKindDef, StepDef } from '../../threedm/template'
 import type { Item } from '../../threedm/types'
+import Button from '../common/Button'
+import { ProgressBar } from '../common/Loading'
 
 const errText = (e: unknown, fallback: string) => (e instanceof AiError ? aiErrorText(e) : fallback)
 
@@ -52,15 +54,17 @@ export function SuggestBar({ sid, stepDef, kindDef, items, by, readOnly }: {
   }
 
   return (
-    <div className="mb-2 flex flex-wrap items-center gap-2">
-      <input aria-label={`Instrução para sugestões de ${kindDef.label}`} placeholder="Instrução (opcional)" value={instruction}
-        disabled={!hasKey || busy} onChange={(e) => setInstruction(e.target.value)} className="rounded border px-2 py-1 text-sm" />
-      <button className="rounded border px-3 py-1 text-sm disabled:opacity-50" disabled={!hasKey || busy}
-        onClick={() => void run()}>
-        {busy ? 'Sugerindo…' : `Sugerir mais (${kindDef.label})`}
-      </button>
-      {!hasKey && <NoKey />}
-      {msg && <span role="status" className="text-sm">{msg}</span>}
+    <div className="mb-2 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <input aria-label={`Instrução para sugestões de ${kindDef.label}`} placeholder="Instrução (opcional)" value={instruction}
+          disabled={!hasKey || busy} onChange={(e) => setInstruction(e.target.value)} className="min-h-9 rounded-md border px-2 text-sm" />
+        <Button busy={busy} disabled={!hasKey} onClick={() => void run()}>
+          {busy ? 'Sugerindo…' : `Sugerir mais (${kindDef.label})`}
+        </Button>
+        {!hasKey && <NoKey />}
+        {msg && <span role="status" className="text-sm">{msg}</span>}
+      </div>
+      {busy && <div className="max-w-md"><ProgressBar label={`Gerando sugestões de ${kindDef.label}…`} /></div>}
     </div>
   )
 }
@@ -105,24 +109,25 @@ export function AskManual({ sid, by, readOnly, items = [] }: { sid: string; by: 
   }
 
   return (
-    <section className="mb-6 rounded border bg-white p-3">
+    <section className="mb-6 rounded-md border bg-white p-3">
       <h3 className="mb-2 font-semibold">Pergunte ao manual</h3>
       <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void ask() }}>
         <input aria-label="Pergunta ao manual" placeholder="Ex.: Posso tocar no HUB durante o autônomo?" value={question}
-          disabled={!hasKey || busy} onChange={(e) => setQuestion(e.target.value)} className="min-w-64 flex-1 rounded border px-2 py-1 text-sm" />
-        <button type="submit" className="rounded border px-3 py-1 text-sm disabled:opacity-50" disabled={!hasKey || busy || !question.trim()}>
+          disabled={!hasKey || busy} onChange={(e) => setQuestion(e.target.value)} className="min-h-9 min-w-64 flex-1 rounded-md border px-2 text-sm" />
+        <Button type="submit" variant="primary" busy={busy} disabled={!hasKey || !question.trim()}>
           {busy ? 'Consultando…' : 'Perguntar'}
-        </button>
+        </Button>
         {!hasKey && <NoKey />}
       </form>
+      {busy && <div className="mt-3"><ProgressBar label="Consultando o manual…" /></div>}
       {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       {result && (
         <div className="mt-3 text-sm">
           <p>{result.answer}</p>
           {result.citacao && <p className="mt-1 text-slate-600">Citação: {result.citacao}</p>}
-          <button className="mt-2 rounded border px-3 py-1 disabled:opacity-50" disabled={saved} onClick={() => void save()}>
+          <Button className="mt-2" disabled={saved} onClick={() => void save()}>
             {saved ? 'Salvo' : 'Salvar como pergunta'}
-          </button>
+          </Button>
           {saveMsg && <p role="status" className="mt-1 text-slate-700">{saveMsg}</p>}
         </div>
       )}

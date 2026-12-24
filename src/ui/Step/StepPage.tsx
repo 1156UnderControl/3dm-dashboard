@@ -12,9 +12,11 @@ import HistoryPanel from './HistoryPanel'
 import { ItemTable } from './ItemTable'
 import PriorityBoard from './PriorityBoard'
 import StepHeader from './StepHeader'
+import Button from '../common/Button'
+import { Skeleton, SkeletonRegion } from '../common/Loading'
 
 interface ViewProps {
-  sid: string; by: string; selfUid?: string; readOnly: boolean
+  sid: string; by: string; selfUid?: string; readOnly: boolean; loading: boolean
   items: Item[]; presence: ReturnType<typeof usePresence>; members: ReturnType<typeof useMembers>['data']
   onHistory: (item: Item) => void
 }
@@ -23,7 +25,7 @@ interface ViewProps {
 function renderKind(stepDef: StepDef, kindDef: ItemKindDef, p: ViewProps): ReactNode {
   const tableProps = {
     sid: p.sid, stepDef, items: p.items, readOnly: p.readOnly, by: p.by, presence: p.presence,
-    selfUid: p.selfUid, members: p.members, onHistory: p.onHistory,
+    selfUid: p.selfUid, members: p.members, onHistory: p.onHistory, loading: p.loading,
   }
   switch (stepDef.view) {
     case 'priority-board':
@@ -37,17 +39,37 @@ function renderKind(stepDef: StepDef, kindDef: ItemKindDef, p: ViewProps): React
     default:
       return (
         <ItemTable key={kindDef.kind} sid={p.sid} stepDef={stepDef} kindDef={kindDef} items={p.items}
-          readOnly={p.readOnly} by={p.by} presence={p.presence} selfUid={p.selfUid} members={p.members} onHistory={p.onHistory} />
+          readOnly={p.readOnly} by={p.by} presence={p.presence} selfUid={p.selfUid} members={p.members} onHistory={p.onHistory} loading={p.loading} />
       )
   }
+}
+
+/** Header card and one table, while the season and the step state load. */
+function StepSkeleton() {
+  return (
+    <SkeletonRegion className="space-y-4">
+      <div className="space-y-3 rounded-md border bg-white p-4">
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="h-4 w-3/4" />
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-9" />)}
+        </div>
+        <Skeleton className="h-20" />
+      </div>
+      <Skeleton className="h-5 w-40" />
+      <div className="space-y-2 rounded-md border bg-white p-3">
+        {[0, 1, 2].map((i) => <Skeleton key={i} className="h-7" />)}
+      </div>
+    </SkeletonRegion>
+  )
 }
 
 export default function StepPage() {
   const { sid, stepId } = useParams()
   const { user, member } = useCurrentMember()
-  const { data: season } = useSeason(sid)
-  const { data: stepStates } = useSteps(sid)
-  const { data: items } = useItems(sid, stepId)
+  const { data: season, loading: seasonLoading } = useSeason(sid)
+  const { data: stepStates, loading: stepsLoading } = useSteps(sid)
+  const { data: items, loading: itemsLoading } = useItems(sid, stepId)
   const { data: groups } = useGroups(sid)
   const { data: members } = useMembers()
   const presence = usePresence(sid)
@@ -62,12 +84,13 @@ export default function StepPage() {
 
   const stepDef = stepId ? STEPS.find((s) => s.id === stepId) && getStep(stepId) : undefined
   if (!sid || !stepDef) return <p className="text-slate-500">Etapa não encontrada.</p>
+  if (seasonLoading || stepsLoading) return <StepSkeleton />
   const by = user?.email ?? ''
   const readOnly = season?.status === 'archived'
   const labels = Object.fromEntries(stepDef.kinds.flatMap((k) => k.columns.map((c) => [c.key, c.label])))
 
   const props: ViewProps = {
-    sid, by, selfUid: user?.uid, readOnly, items, presence, members,
+    sid, by, selfUid: user?.uid, readOnly, loading: itemsLoading, items, presence, members,
     onHistory: (item) => { setHistoryItem(item.id); setShowHistory(true) },
   }
 
@@ -85,9 +108,9 @@ export default function StepPage() {
           </div>
         )
       })}
-      <button className="rounded border px-3 py-1 text-sm" onClick={() => { setHistoryItem(null); setShowHistory((v) => !v) }}>
+      <Button aria-expanded={showHistory && !historyItem} onClick={() => { setHistoryItem(null); setShowHistory((v) => !v) }}>
         {showHistory && !historyItem ? 'Ocultar histórico' : 'Histórico da etapa'}
-      </button>
+      </Button>
       {showHistory && (
         <div className="mt-3">
           <HistoryPanel key={historyItem ?? 'step'} sid={sid} stepId={historyItem ? undefined : stepDef.id} itemId={historyItem ?? undefined}

@@ -5,6 +5,8 @@ import { onSnapshot } from 'firebase/firestore'
 import { auth, db } from '../firebase'
 import { memberDoc } from '../data/paths'
 import type { Member } from '../threedm/types'
+import Button from '../ui/common/Button'
+import { PipelineSkeleton, Skeleton, SkeletonRegion } from '../ui/common/Loading'
 
 /** Listens to Firebase auth, then to members/{email}. Prefer `useCurrentMember()` inside the gate. */
 function useCurrentMemberState(): CurrentMember {
@@ -28,19 +30,33 @@ function useCurrentMemberState(): CurrentMember {
 }
 
 
+/** Navigation bar and pipeline placeholders while the session is restored. */
+function AppSkeleton() {
+  return (
+    <SkeletonRegion>
+      <div className="flex items-center gap-3 border-b bg-white px-4 py-2.5">
+        <Skeleton className="h-7 w-32" />
+        {[0, 1, 2].map((i) => <Skeleton key={i} className="h-5 w-16" />)}
+        <Skeleton className="ml-auto h-7 w-14" />
+      </div>
+      <div className="mx-auto max-w-5xl p-4">
+        <Skeleton className="mb-4 h-6 w-28" />
+        <PipelineSkeleton />
+      </div>
+    </SkeletonRegion>
+  )
+}
+
 export default function AuthGate({ children }: { children: ReactNode }) {
   const state = useCurrentMemberState()
-  if (state.loading) return <p className="p-6 text-slate-500">Carregando…</p>
+  if (state.loading) return <AppSkeleton />
   if (!state.user) {
     return (
       <div className="mx-auto max-w-sm p-6 text-center">
         <p className="mb-4">Entre com a conta Google da equipe.</p>
-        <button
-          className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-          onClick={() => signInWithPopup(auth, new GoogleAuthProvider())}
-        >
+        <Button variant="primary" onClick={() => void signInWithPopup(auth, new GoogleAuthProvider()).catch(() => {})}>
           Entrar com Google
-        </button>
+        </Button>
       </div>
     )
   }
@@ -51,7 +67,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         <p className="mb-4 text-xs text-slate-500">
           Conectado como {state.user.email} · projeto {db.app?.options?.projectId ?? '?'}
         </p>
-        <button className="rounded border px-3 py-1" onClick={() => signOut(auth)}>Sair</button>
+        <Button onClick={() => void signOut(auth)}>Sair</Button>
       </div>
     )
   }

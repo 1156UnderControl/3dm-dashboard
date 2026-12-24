@@ -5,6 +5,7 @@ import { useItems } from '../../data/hooks'
 import { scoreMatrix } from '../../threedm/matrix'
 import type { Item } from '../../threedm/types'
 import ItemTable, { type ItemTableProps } from './ItemTable'
+import Button from '../common/Button'
 
 const DEFAULT_ATTRS: [string, number][] = [['Simplicity', 0.2], ['Versionabilidade', 0.15], ['CoG', 0.1], ['Knowledge Base', 0.2]]
 const pct = (n: number) => `${Math.round(n * 100)}%`
@@ -132,7 +133,7 @@ export default function DecisionMatrix(props: Props) {
 
       <ItemTable {...props} kindDef={stepDef.kinds.find((k) => k.kind === 'attribute')!} />
       {!readOnly && attrItems.length === 0 && (
-        <button className="mb-4 rounded border px-3 py-1 text-sm" disabled={busy} onClick={() => void seedDefaults()}>Usar atributos padrão</button>
+        <Button className="mb-4" busy={busy} onClick={() => void seedDefaults()}>Usar atributos padrão</Button>
       )}
 
       <section className="mb-6">
@@ -182,8 +183,8 @@ export default function DecisionMatrix(props: Props) {
           <textarea aria-label="Justificativa" disabled={readOnly} rows={3} value={choiceJust} className="rounded border px-2 py-1 text-sm"
             onChange={(e) => setJust(e.target.value)} />
           {!readOnly && (
-            <button className="self-start rounded border px-3 py-1 text-sm disabled:opacity-50"
-              disabled={busy || !choiceArch || !choiceJust.trim()} onClick={() => void escolher()}>Escolher</button>
+            <Button variant="primary" className="self-start" busy={busy}
+              disabled={!choiceArch || !choiceJust.trim()} onClick={() => void escolher()}>Escolher</Button>
           )}
         </div>
       </section>

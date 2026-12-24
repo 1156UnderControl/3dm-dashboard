@@ -11,15 +11,15 @@ const todayStr = () => {
 }
 
 export default function PipelineContainer({ sid }: { sid: string }) {
-  const { data: stepStates } = useSteps(sid)
-  const { data: groups } = useGroups(sid)
+  const { data: stepStates, loading: stepsLoading } = useSteps(sid)
+  const { data: groups, loading: groupsLoading } = useGroups(sid)
   const aiPendingByStep = useAiPendingCounts(sid)
   const presence = usePresence(sid)
   useEffect(() => { void setPresence(sid, {}).catch(() => {}) }, [sid])
   return (
     <Pipeline
       sid={sid} stages={STAGES} steps={STEPS} stepStates={stepStates} groups={groups}
-      aiPendingByStep={aiPendingByStep} presence={presence} today={todayStr()}
+      aiPendingByStep={aiPendingByStep} presence={presence} today={todayStr()} loading={stepsLoading || groupsLoading}
     />
   )
 }
