@@ -37,7 +37,8 @@ export function SuggestBar({ sid, stepDef, kindDef, items, by, readOnly }: {
   const [instruction, setInstruction] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
-  if (readOnly || season?.status === 'archived') return null
+  // AI suggestions belong to the game analysis; priorities, prototypes and archetypes are team decisions.
+  if (readOnly || season?.status === 'archived' || stepDef.stage !== 1) return null
   if (!season?.model) return <p className="mb-2 text-sm text-slate-500">Rode a configuração da temporada primeiro</p>
 
   async function run() {
