@@ -2,39 +2,66 @@ import { useState } from 'react'
 import { db } from '../../firebase'
 import { closeStep, reopenStep, updateStep } from '../../data/steps'
 import type { StepDef } from '../../threedm/template'
-import type { Group, StepState, StepStatus } from '../../threedm/types'
+import type { Group, Item, StepState, StepStatus } from '../../threedm/types'
+import type { SeasonExtraction } from '../../ai/seasonSchema'
+import { buildStepPrompt } from '../../ai/stepPrompt'
 import Button from '../common/Button'
 
 const STATUS_LABEL: Record<StepStatus, string> = {
   nao_iniciado: 'Não iniciado', em_andamento: 'Em andamento', em_revisao: 'Em revisão', concluido: 'Concluído',
 }
 
-export default function StepHeader({ sid, stepDef, state, groups, by, readOnly, isAdmin = false }: {
+export default function StepHeader({ sid, stepDef, state, groups, by, readOnly, isAdmin = false, items, model, onPresent }: {
   sid: string; stepDef: StepDef; state?: StepState; groups: Group[]; by: string; readOnly: boolean
   /** Closing/reopening a stage is admin-only (spec §3); members only see the status. */
   isAdmin?: boolean
+  /** The step's items and the season model, for "Copiar prompt". */
+  items: Item[]; model?: SeasonExtraction
+  onPresent: () => void
 }) {
   const [draft, setDraft] = useState<string | null>(null)
   const [deadlineDraft, setDeadlineDraft] = useState<string | null>(null)
   const conclusion = draft ?? state?.conclusion ?? ''
   const [reopening, setReopening] = useState(false)
   const [reason, setReason] = useState('')
-  const [guidanceOpen, setGuidanceOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [manualPrompt, setManualPrompt] = useState<string | null>(null)
   const status = state?.status ?? 'nao_iniciado'
   const closed = status === 'concluido'
   const patch = (p: Partial<StepState>) => void updateStep(db, sid, by, stepDef.id, p)
+  const copyPrompt = async () => {
+    const text = buildStepPrompt(stepDef, items, model)
+    try {
+      await navigator.clipboard.writeText(text)
+      setManualPrompt(null); setCopied(true)
+      setTimeout(() => setCopied(false), 3000)
+    } catch {
+      setManualPrompt(text) // no clipboard (insecure context or denied): let people copy it by hand
+    }
+  }
 
   return (
     <header className="mb-4 rounded-md border bg-white p-4">
-      <h2 className="text-xl font-semibold">{stepDef.id} · {stepDef.title}</h2>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h2 className="text-xl font-semibold">{stepDef.id} · {stepDef.title}</h2>
+        <span className="flex flex-wrap items-center gap-2">
+          {copied && <span role="status" className="text-sm text-slate-600">Prompt copiado</span>}
+          <Button size="sm" onClick={() => void copyPrompt()}>Copiar prompt</Button>
+          <Button size="sm" onClick={onPresent}>Apresentar</Button>
+        </span>
+      </div>
       <p className="text-sm text-slate-600">{stepDef.description}</p>
       {stepDef.guidance && (
-        <div className="mt-2">
-          <Button size="sm" variant="plain" className="-ml-2 text-blue-700" aria-expanded={guidanceOpen} onClick={() => setGuidanceOpen((v) => !v)}>
-            {guidanceOpen ? 'Ocultar orientações' : 'Ver orientações'}
-          </Button>
-          {guidanceOpen && <p className="mt-1 rounded bg-blue-50 p-2 text-sm">{stepDef.guidance}</p>}
+        <div className="mt-2 rounded-md bg-blue-50 p-3 text-sm">
+          <div className="mb-0.5 font-semibold text-blue-900">O que deve conter</div>
+          <p className="text-slate-800">{stepDef.guidance}</p>
         </div>
+      )}
+      {manualPrompt !== null && (
+        <label className="mt-2 block text-sm">Não foi possível copiar automaticamente. Selecione e copie:
+          <textarea aria-label="Prompt para copiar" readOnly value={manualPrompt} rows={6} className="mt-1 w-full rounded border p-2 font-mono text-xs"
+            onFocus={(e) => e.currentTarget.select()} autoFocus />
+        </label>
       )}
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
         <label className="text-sm">Grupo

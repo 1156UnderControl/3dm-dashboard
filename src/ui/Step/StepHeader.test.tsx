@@ -11,7 +11,7 @@ import type { StepState } from '../../threedm/types'
 import StepHeader from './StepHeader'
 
 const render1 = (state: Partial<StepState>, isAdmin = true) =>
-  render(<StepHeader sid="s1" stepDef={getStep('1.2')} state={{ stepId: '1.2', status: 'em_andamento', conclusion: '', ...state }} groups={[]} by="me@x" readOnly={false} isAdmin={isAdmin} />)
+  render(<StepHeader sid="s1" stepDef={getStep('1.2')} state={{ stepId: '1.2', status: 'em_andamento', conclusion: '', ...state }} groups={[]} by="me@x" readOnly={false} isAdmin={isAdmin} items={[]} onPresent={() => {}} />)
 
 beforeEach(() => vi.clearAllMocks())
 
@@ -61,5 +61,34 @@ describe('StepHeader', () => {
     expect(updateStep).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', '1.2', { deadline: '2026-12-06' })
     fireEvent.focus(input); fireEvent.blur(input)
     expect(updateStep).toHaveBeenCalledTimes(1)
+  })
+
+  it('guidance is always visible', () => {
+    render1({})
+    expect(screen.getByText(getStep('1.2').guidance!)).toBeInTheDocument()
+    expect(screen.getByText('O que deve conter')).toBeInTheDocument()
+  })
+
+  it('copies the prompt', async () => {
+    const writeText = vi.fn(async (_text: string) => {})
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    render1({})
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar prompt' }))
+    expect(writeText.mock.calls[0][0]).toContain('Etapa 1.2')
+    expect(await screen.findByText('Prompt copiado')).toBeInTheDocument()
+  })
+
+  it('falls back to showing the prompt when clipboard fails', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn(async () => { throw new Error('denied') }) }, configurable: true })
+    render1({})
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar prompt' }))
+    expect((await screen.findByRole('textbox', { name: 'Prompt para copiar' }) as HTMLTextAreaElement).value).toContain('Etapa 1.2')
+  })
+
+  it('Apresentar calls onPresent', async () => {
+    const onPresent = vi.fn()
+    render(<StepHeader sid="s1" stepDef={getStep('1.2')} groups={[]} by="me@x" readOnly={false} items={[]} onPresent={onPresent} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Apresentar' }))
+    expect(onPresent).toHaveBeenCalledTimes(1)
   })
 })

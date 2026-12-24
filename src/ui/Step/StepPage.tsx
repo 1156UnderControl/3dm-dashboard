@@ -10,6 +10,7 @@ import CadFlow from './CadFlow'
 import DecisionMatrix from './DecisionMatrix'
 import HistoryPanel from './HistoryPanel'
 import { ItemTable } from './ItemTable'
+import { ItemCards } from './ItemCards'
 import PriorityBoard from './PriorityBoard'
 import StepHeader from './StepHeader'
 import Button from '../common/Button'
@@ -30,17 +31,16 @@ function renderKind(stepDef: StepDef, kindDef: ItemKindDef, p: ViewProps): React
   switch (stepDef.view) {
     case 'priority-board':
       return kindDef.kind === 'priority' ? <PriorityBoard key={kindDef.kind} {...tableProps} kindDef={kindDef} /> : (
-        <ItemTable key={kindDef.kind} {...tableProps} kindDef={kindDef} />
+        <ItemCards key={kindDef.kind} {...tableProps} kindDef={kindDef} />
       )
     case 'decision-matrix':
       return kindDef.kind === 'attribute' ? <DecisionMatrix key={kindDef.kind} {...tableProps} /> : null
     case 'cad-flow':
       return kindDef.kind === 'cad' ? <CadFlow key={kindDef.kind} {...tableProps} /> : null
     default:
-      return (
-        <ItemTable key={kindDef.kind} sid={p.sid} stepDef={stepDef} kindDef={kindDef} items={p.items}
-          readOnly={p.readOnly} by={p.by} presence={p.presence} selfUid={p.selfUid} members={p.members} onHistory={p.onHistory} loading={p.loading} />
-      )
+      return kindDef.card
+        ? <ItemCards key={kindDef.kind} {...tableProps} kindDef={kindDef} />
+        : <ItemTable key={kindDef.kind} {...tableProps} kindDef={kindDef} />
   }
 }
 
@@ -97,7 +97,8 @@ export default function StepPage() {
   return (
     <div>
       {readOnly && <div role="status" className="mb-3 rounded bg-amber-100 p-2 text-amber-900">Temporada arquivada</div>}
-      <StepHeader sid={sid} stepDef={stepDef} state={stepStates.find((s) => s.stepId === stepDef.id)} groups={groups} by={by} readOnly={readOnly} isAdmin={member?.role === 'admin'} />
+      <StepHeader sid={sid} stepDef={stepDef} state={stepStates.find((s) => s.stepId === stepDef.id)} groups={groups} by={by} readOnly={readOnly} isAdmin={member?.role === 'admin'}
+        items={items} model={season?.model} onPresent={() => {}} />
       {stepDef.id === '1.2' && <AskManual sid={sid} by={by} readOnly={readOnly} items={items} />}
       {stepDef.kinds.map((k) => {
         const view = renderKind(stepDef, k, props)
