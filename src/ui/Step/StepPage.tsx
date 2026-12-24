@@ -13,11 +13,12 @@ import { ItemTable } from './ItemTable'
 import { ItemCards } from './ItemCards'
 import PriorityBoard from './PriorityBoard'
 import StepHeader from './StepHeader'
+import StepPresentation from './StepPresentation'
 import Button from '../common/Button'
 import { Skeleton, SkeletonRegion } from '../common/Loading'
 
 interface ViewProps {
-  sid: string; by: string; selfUid?: string; readOnly: boolean; loading: boolean
+  sid: string; by: string; selfUid?: string; readOnly: boolean; loading: boolean; mode: 'work' | 'present'
   items: Item[]; presence: ReturnType<typeof usePresence>; members: ReturnType<typeof useMembers>['data']
   onHistory: (item: Item) => void
 }
@@ -31,7 +32,7 @@ function renderKind(stepDef: StepDef, kindDef: ItemKindDef, p: ViewProps): React
   switch (stepDef.view) {
     case 'priority-board':
       return kindDef.kind === 'priority' ? <PriorityBoard key={kindDef.kind} {...tableProps} kindDef={kindDef} /> : (
-        <ItemCards key={kindDef.kind} {...tableProps} kindDef={kindDef} />
+        <ItemCards key={kindDef.kind} {...tableProps} kindDef={kindDef} mode={p.mode} />
       )
     case 'decision-matrix':
       return kindDef.kind === 'attribute' ? <DecisionMatrix key={kindDef.kind} {...tableProps} /> : null
@@ -39,7 +40,7 @@ function renderKind(stepDef: StepDef, kindDef: ItemKindDef, p: ViewProps): React
       return kindDef.kind === 'cad' ? <CadFlow key={kindDef.kind} {...tableProps} /> : null
     default:
       return kindDef.card
-        ? <ItemCards key={kindDef.kind} {...tableProps} kindDef={kindDef} />
+        ? <ItemCards key={kindDef.kind} {...tableProps} kindDef={kindDef} mode={p.mode} />
         : <ItemTable key={kindDef.kind} {...tableProps} kindDef={kindDef} />
   }
 }
@@ -75,6 +76,7 @@ export default function StepPage() {
   const presence = usePresence(sid)
   const [historyItem, setHistoryItem] = useState<string | null>(null)
   const [showHistory, setShowHistory] = useState(false)
+  const [presenting, setPresenting] = useState(false)
 
   useEffect(() => {
     if (!sid || !stepId) return
@@ -87,18 +89,19 @@ export default function StepPage() {
   if (seasonLoading || stepsLoading) return <StepSkeleton />
   const by = user?.email ?? ''
   const readOnly = season?.status === 'archived'
+  const stepState = stepStates.find((s) => s.stepId === stepDef.id)
   const labels = Object.fromEntries(stepDef.kinds.flatMap((k) => k.columns.map((c) => [c.key, c.label])))
 
   const props: ViewProps = {
-    sid, by, selfUid: user?.uid, readOnly, loading: itemsLoading, items, presence, members,
+    sid, by, selfUid: user?.uid, readOnly, loading: itemsLoading, mode: 'work', items, presence, members,
     onHistory: (item) => { setHistoryItem(item.id); setShowHistory(true) },
   }
 
   return (
     <div>
       {readOnly && <div role="status" className="mb-3 rounded bg-amber-100 p-2 text-amber-900">Temporada arquivada</div>}
-      <StepHeader sid={sid} stepDef={stepDef} state={stepStates.find((s) => s.stepId === stepDef.id)} groups={groups} by={by} readOnly={readOnly} isAdmin={member?.role === 'admin'}
-        items={items} model={season?.model} onPresent={() => {}} />
+      <StepHeader sid={sid} stepDef={stepDef} state={stepState} groups={groups} by={by} readOnly={readOnly} isAdmin={member?.role === 'admin'}
+        items={items} model={season?.model} onPresent={() => setPresenting(true)} />
       {stepDef.id === '1.2' && <AskManual sid={sid} by={by} readOnly={readOnly} items={items} />}
       {stepDef.kinds.map((k) => {
         const view = renderKind(stepDef, k, props)
@@ -112,6 +115,12 @@ export default function StepPage() {
       <Button aria-expanded={showHistory && !historyItem} onClick={() => { setHistoryItem(null); setShowHistory((v) => !v) }}>
         {showHistory && !historyItem ? 'Ocultar histórico' : 'Histórico da etapa'}
       </Button>
+      {presenting && (
+        <StepPresentation stepDef={stepDef} state={stepState} groupName={groups.find((g) => g.id === stepState?.groupId)?.name}
+          onClose={() => setPresenting(false)}>
+          {stepDef.kinds.map((k) => <div key={k.kind}>{renderKind(stepDef, k, { ...props, mode: 'present' })}</div>)}
+        </StepPresentation>
+      )}
       {showHistory && (
         <div className="mt-3">
           <HistoryPanel key={historyItem ?? 'step'} sid={sid} stepId={historyItem ? undefined : stepDef.id} itemId={historyItem ?? undefined}

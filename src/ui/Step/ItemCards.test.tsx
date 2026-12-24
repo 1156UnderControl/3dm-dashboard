@@ -110,4 +110,15 @@ describe('ItemCards', () => {
     expect(screen.getByText('2D')).toBeInTheDocument()
     expect(screen.getByText('3D')).toBeInTheDocument()
   })
+
+  it('primary fields come before muted ones', () => {
+    renderCards([g403])
+    const text = screen.getByTestId('item-card').textContent!
+    expect(text.indexOf('Não pode…')).toBeLessThan(text.indexOf('In AUTO…'))
+  })
+
+  it('no extra bottom add button when every group has its own', () => {
+    renderCards([g403])
+    expect(screen.getAllByRole('button', { name: '+ Regra' })).toHaveLength(4)
+  })
 })

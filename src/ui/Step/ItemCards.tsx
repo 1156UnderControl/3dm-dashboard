@@ -74,9 +74,9 @@ export function ItemCards({ sid, stepDef, kindDef, items, readOnly, by, presence
           </div>
         </section>
       ))}
-      {mode === 'work' && (card.groupBy || rejectedCount > 0) && (
+      {mode === 'work' && ((card.groupBy && !card.groupOrder?.length) || rejectedCount > 0) && (
         <div className="flex flex-wrap gap-2">
-          {canAdd && card.groupBy && <Button onClick={() => add('')}>+ {kindDef.label}</Button>}
+          {canAdd && card.groupBy && !card.groupOrder?.length && <Button onClick={() => add('')}>+ {kindDef.label}</Button>}
           {rejectedCount > 0 && (
             <Button variant="plain" size="sm" onClick={() => setShowRejected((v) => !v)}>
               {showRejected ? `Ocultar rejeitados (${rejectedCount})` : `Mostrar rejeitados (${rejectedCount})`}
@@ -162,7 +162,9 @@ function Card({ item, kindDef, mode, readOnly, sid, stepId, by, presence, selfUi
   }
 
   const skip = new Set([card.title, card.groupBy, ...(card.badges ?? [])].filter(Boolean) as string[])
-  const body = kindDef.columns.filter((c) => !skip.has(c.key))
+  // Primary fields first, secondary (muted) ones after, each in template order.
+  const shown = kindDef.columns.filter((c) => !skip.has(c.key))
+  const body = [...shown.filter((c) => !card.muted?.includes(c.key)), ...shown.filter((c) => card.muted?.includes(c.key))]
 
   return (
     <article data-testid="item-card" data-item={item.id}
