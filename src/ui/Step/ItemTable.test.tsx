@@ -28,6 +28,12 @@ const renderTable = (items: Item[], extra: Partial<React.ComponentProps<typeof I
 beforeEach(() => vi.clearAllMocks())
 
 describe('ItemTable', () => {
+  it('while loading shows skeleton rows instead of the empty message', () => {
+    renderTable([], { loading: true })
+    expect(screen.queryByText('Nenhum item.')).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando')
+  })
+
   it('AI item shows IA badge and accept/reject buttons; human item does not', () => {
     renderTable([
       mk({ id: 'h', origin: 'human' }),

@@ -4,6 +4,7 @@ import { acceptItem, createItem, deleteItem, rejectItem, updateItem } from '../.
 import { useItems } from '../../data/hooks'
 import type { ItemTableProps } from './ItemTable'
 import AiBadge from './AiBadge'
+import Button from '../common/Button'
 
 const BUCKETS = ['Precisamos', 'Queremos', 'Seria bom', 'Ignorar']
 const norm = (s: unknown) => String(s ?? '').trim().toLowerCase()
@@ -50,13 +51,13 @@ function Card({ item, sid, by, readOnly, onHistory }: {
         <CardField item={item} field="motivo" label="Motivo" multiline disabled={readOnly} onSave={save} />
       </div>
       {!readOnly && pending && (
-        <span className="flex gap-1">
-          <button aria-label="Aceitar" title="Aceitar" className="text-green-700" onClick={() => void acceptItem(db, sid, by, item)}>✓</button>
-          <button aria-label="Rejeitar" title="Rejeitar" className="text-red-700" onClick={() => void rejectItem(db, sid, by, item)}>✗</button>
+        <span className="mt-1 flex gap-1">
+          <Button size="icon" variant="plain" aria-label="Aceitar" title="Aceitar" className="text-green-700 hover:bg-green-50" onClick={() => void acceptItem(db, sid, by, item)}>✓</Button>
+          <Button size="icon" variant="destructive" aria-label="Rejeitar" title="Rejeitar" onClick={() => void rejectItem(db, sid, by, item)}>✗</Button>
         </span>
       )}
       {!readOnly && target === null && (
-        <select aria-label="Mover para…" value="" className="mt-1 w-full rounded border text-xs"
+        <select aria-label="Mover para…" value="" className="mt-1 h-7 w-full rounded border text-xs"
           onChange={(e) => setTarget(e.target.value === '__none' ? '' : e.target.value)}>
           <option value="">Mover para…</option>
           <option value="__none">Sem classificação</option>
@@ -67,22 +68,22 @@ function Card({ item, sid, by, readOnly, onHistory }: {
         <div className="mt-1 flex flex-col gap-1">
           <span className="text-xs">Mover para: {target || 'Sem classificação'}</span>
           <input aria-label="Motivo (opcional)" placeholder="Motivo (opcional)" value={motivo}
-            onChange={(e) => setMotivo(e.target.value)} className="rounded border px-1 text-xs" />
-          <span className="flex gap-2">
-            <button className="text-xs underline" onClick={() => {
+            onChange={(e) => setMotivo(e.target.value)} className="h-7 rounded border px-1.5 text-xs" />
+          <span className="flex gap-1">
+            <Button size="sm" variant="secondary" onClick={() => {
               void updateItem(db, sid, by, item, { bucket: target }, motivo.trim() || undefined)
               setTarget(null); setMotivo('')
-            }}>Confirmar</button>
-            <button className="text-xs" onClick={() => { setTarget(null); setMotivo('') }}>Cancelar</button>
+            }}>Confirmar</Button>
+            <Button size="sm" variant="plain" onClick={() => { setTarget(null); setMotivo('') }}>Cancelar</Button>
           </span>
         </div>
       )}
-      <div className="mt-1 flex gap-2">
+      <div className="mt-1 flex gap-1">
         {!readOnly && item.origin === 'human' && (
-          <button className="text-xs text-red-600" onClick={() => void deleteItem(db, sid, by, item)}>Excluir</button>
+          <Button size="sm" variant="destructive" onClick={() => void deleteItem(db, sid, by, item)}>Excluir</Button>
         )}
         {onHistory && (
-          <button className="text-xs text-slate-600" onClick={() => onHistory(item)}>Histórico</button>
+          <Button size="sm" variant="plain" onClick={() => onHistory(item)}>Histórico</Button>
         )}
       </div>
     </div>
@@ -120,7 +121,7 @@ export default function PriorityBoard({ sid, stepDef, kindDef, items, readOnly, 
       <div className="mb-2 flex items-center justify-between">
         <h3 className="font-semibold">{kindDef.label}</h3>
         {!readOnly && (
-          <button className="rounded border px-3 py-1 text-sm" disabled={importing} onClick={() => void importSkills()}>Importar habilidades da 1.4</button>
+          <Button busy={importing} onClick={() => void importSkills()}>Importar habilidades da 1.4</Button>
         )}
       </div>
       {stepDef.guidance && <p className="mb-2 text-sm text-slate-600">{stepDef.guidance}</p>}
@@ -135,10 +136,10 @@ export default function PriorityBoard({ sid, stepDef, kindDef, items, readOnly, 
         ))}
       </div>
       {!readOnly && (
-        <button className="mt-2 rounded border px-3 py-1 text-sm"
+        <Button className="mt-2"
           onClick={() => void createItem(db, sid, by, { stepId: stepDef.id, kind: kindDef.kind, data: { item: '', bucket: '' } })}>
           Adicionar prioridade
-        </button>
+        </Button>
       )}
     </section>
   )

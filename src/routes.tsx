@@ -1,4 +1,4 @@
-import { Link, Navigate, NavLink, Outlet, Route, Routes, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate, useParams } from 'react-router'
 import { signOut } from 'firebase/auth'
 import { auth } from './firebase'
 import { useCurrentMember } from './auth/context'
@@ -10,6 +10,9 @@ import Seasons from './ui/Admin/Seasons'
 import Groups from './ui/Admin/Groups'
 import AiSettings from './ui/Admin/AiSettings'
 import SeasonSetup from './ui/Admin/SeasonSetup'
+import Button from './ui/common/Button'
+import { buttonClass } from './ui/common/buttonClass'
+import { PipelineSkeleton } from './ui/common/Loading'
 
 function RequireAdmin() {
   const { member } = useCurrentMember()
@@ -21,18 +24,22 @@ function Layout() {
   const { data: seasons } = useSeasons()
   const { sid } = useParams()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  // The pipeline lives at / (active season) and /s/:sid.
+  const onPipeline = pathname === '/' || /^\/s\/[^/]+\/?$/.test(pathname)
   const current = sid ?? seasons.find((s) => s.status === 'active')?.id ?? ''
-  const link = 'rounded px-2 py-1 text-sm hover:bg-slate-100'
+  // The current section stays visible: NavLink sets aria-current="page".
+  const link = 'inline-flex min-h-8 items-center rounded-md px-2.5 text-sm text-slate-700 hover:bg-slate-100 aria-[current=page]:bg-slate-100 aria-[current=page]:font-semibold aria-[current=page]:text-slate-900'
   return (
     <>
       <nav className="flex flex-wrap items-center gap-2 border-b bg-white px-4 py-2">
         <select
           aria-label="Temporada" value={current} onChange={(e) => navigate(`/s/${e.target.value}`)}
-          className="rounded border px-2 py-1 text-sm"
+          className="min-h-8 rounded-md border px-2 text-sm"
         >
           {seasons.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
-        <NavLink to="/" className={link}>Pipeline</NavLink>
+        <Link to={current ? `/s/${current}` : '/'} aria-current={onPipeline ? 'page' : undefined} className={link}>Pipeline</Link>
         {current && <NavLink to={`/s/${current}/groups`} className={link}>Grupos</NavLink>}
         <NavLink to="/settings/ai" className={link}>IA</NavLink>
         {member?.role === 'admin' && (
@@ -43,7 +50,7 @@ function Layout() {
         )}
         <span className="ml-auto flex items-center gap-2 text-sm text-slate-600">
           <span className="hidden sm:inline">{user?.email}</span>
-          <button className="rounded border px-2 py-1" onClick={() => signOut(auth)}>Sair</button>
+          <Button size="sm" onClick={() => void signOut(auth)}>Sair</Button>
         </span>
       </nav>
       <main className="mx-auto max-w-5xl p-4"><Outlet /></main>
@@ -53,9 +60,16 @@ function Layout() {
 
 function Home() {
   const { data: seasons, loading } = useSeasons()
-  if (loading) return <p className="text-slate-500">Carregando…</p>
+  if (loading) return <PipelineSkeleton />
   const active = seasons.find((s) => s.status === 'active') // seasons are ordered newest first
-  if (!active) return <p>Nenhuma temporada ativa. <Link className="text-blue-600 underline" to="/admin/seasons">Criar temporada</Link></p>
+  if (!active) {
+    return (
+      <div className="rounded-md border border-dashed bg-white p-6 text-center">
+        <p className="mb-3">Nenhuma temporada ativa.</p>
+        <Link className={buttonClass('primary')} to="/admin/seasons">Criar temporada</Link>
+      </div>
+    )
+  }
   return <Pipeline sid={active.id} />
 }
 

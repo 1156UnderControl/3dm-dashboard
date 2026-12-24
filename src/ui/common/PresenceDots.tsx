@@ -10,7 +10,7 @@ export default function PresenceDots({ people }: { people: PresenceEntry[] }) {
       {people.slice(0, 4).map((p, i) => (
         <span
           key={i} title={p.name}
-          className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-emerald-600 text-[10px] font-semibold text-white"
+          className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-emerald-700 text-[11px] font-semibold text-white"
         >{initials(p.name)}</span>
       ))}
       {people.length > 4 && <span className="pl-2 text-xs text-slate-500">+{people.length - 4}</span>}

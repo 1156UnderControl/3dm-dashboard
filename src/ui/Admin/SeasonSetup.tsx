@@ -16,6 +16,9 @@ import { createItems } from '../../data/items'
 import { itemsCol, seasonDoc } from '../../data/paths'
 import { STEPS } from '../../threedm/template'
 import type { Item, NewItem } from '../../threedm/types'
+import Button from '../common/Button'
+import { buttonClass } from '../common/buttonClass'
+import { PageSkeleton, ProgressBar } from '../common/Loading'
 
 type Phase = 'idle' | 'reading' | 'preview' | 'writing' | 'done'
 
@@ -34,7 +37,8 @@ export default function SeasonSetup() {
   const [pdf, setPdf] = useState<Uint8Array | null>(null)
   const [cached, setCached] = useState(false)
   const [phase, setPhase] = useState<Phase>('idle')
-  const [progress, setProgress] = useState('')
+  /** Reading progress (calls done / total); null before the first call is counted. */
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
   const [error, setError] = useState('')
   const [model, setModel] = useState<SeasonExtraction | null>(null)
   const [newItems, setNewItems] = useState<NewItem[]>([])
@@ -63,7 +67,7 @@ export default function SeasonSetup() {
     return () => { live = false }
   }, [pdf])
 
-  if (loading) return <p className="text-slate-500">Carregando…</p>
+  if (loading) return <PageSkeleton />
   if (!sid || !season) return <p>Temporada não encontrada.</p>
   if (season.status !== 'active') return <p>Esta temporada arquivada é somente leitura.</p>
 
@@ -89,13 +93,13 @@ export default function SeasonSetup() {
     if (!pdf || !sid) return
     const pages = selectedPages()
     if (!pages) return
-    setError(''); setPhase('reading'); setProgress('Preparando o manual…')
+    setError(''); setPhase('reading'); setProgress(null)
     try {
       const provider = getProvider(config, team)
       const existing = await loadExisting(sid)
       const existingKeys = existing.map((i) => i.aiKey).filter((k): k is string => !!k)
       const manual = pages !== 'all' && outline && pages.length < outline.pageCount ? await selectPages(pdf, pages) : pdf
-      const ex = await extractSeason(provider, manual, (d, t) => setProgress(progressText(d, t)), existingKeys)
+      const ex = await extractSeason(provider, manual, (done, total) => setProgress({ done, total }), existingKeys)
       setModel(ex)
       setNewItems(mergeExtraction(ex, existing))
       setPhase('preview')
@@ -144,7 +148,7 @@ export default function SeasonSetup() {
       </label>
       {cached && <p className="text-sm text-slate-600">Usando o manual salvo neste navegador.</p>}
       {pdf && outline && (
-        <fieldset className="space-y-1 rounded border bg-white p-3" disabled={busy}>
+        <fieldset className="space-y-1 rounded-md border bg-white p-3" disabled={busy}>
           <legend className="px-1 text-sm font-medium">Partes do manual enviadas à IA</legend>
           {outline.sections.length > 0 ? (
             <>
@@ -171,14 +175,17 @@ export default function SeasonSetup() {
           </p>
         </fieldset>
       )}
-      <button className="rounded bg-blue-600 px-3 py-1 text-white disabled:opacity-50" disabled={!pdf || !pages || busy} onClick={() => void read()}>
+      <Button variant="primary" busy={phase === 'reading'} disabled={!pdf || !pages || busy} onClick={() => void read()}>
         Ler manual com IA
-      </button>
-      {phase === 'reading' && <p role="status" className="text-sm">{progress}</p>}
+      </Button>
+      {/* Several minutes on a full manual: a determinate bar over the AI calls, after a short preparation. */}
+      {phase === 'reading' && (progress
+        ? <ProgressBar label={progressText(progress.done, progress.total)} value={progress.done} max={progress.total} />
+        : <ProgressBar label="Preparando o manual…" />)}
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
       {(phase === 'preview' || phase === 'writing') && model && (
-        <div className="space-y-2 rounded border bg-white p-3">
+        <div className="space-y-3 rounded-md border bg-white p-3">
           <p className="font-medium">{model.gameName || 'Jogo'}: {newItems.length} itens novos</p>
           <ul className="text-sm">
             {STEPS.filter((s) => counts[s.id]).map((s) => (
@@ -187,13 +194,14 @@ export default function SeasonSetup() {
               </li>
             ))}
           </ul>
-          <button className="rounded bg-green-700 px-3 py-1 text-white disabled:opacity-50" disabled={busy} onClick={() => void add()}>
+          <Button variant="primary" busy={phase === 'writing'} disabled={busy} onClick={() => void add()}>
             Adicionar ao 3DM
-          </button>
+          </Button>
+          {phase === 'writing' && <ProgressBar label="Salvando os itens no 3DM…" />}
         </div>
       )}
       {phase === 'done' && (
-        <p role="status" className="text-sm"><span>{`${written} itens adicionados ao 3DM.`}</span> <Link className="text-blue-600 underline" to={`/s/${sid}`}>Ver pipeline</Link></p>
+        <p role="status" className="text-sm"><span>{`${written} itens adicionados ao 3DM.`}</span> <Link className={buttonClass('secondary', 'sm', 'ml-2')} to={`/s/${sid}`}>Ver pipeline</Link></p>
       )}
     </section>
   )

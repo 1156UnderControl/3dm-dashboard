@@ -3,6 +3,7 @@ import { db } from '../../firebase'
 import { closeStep, reopenStep, updateStep } from '../../data/steps'
 import type { StepDef } from '../../threedm/template'
 import type { Group, StepState, StepStatus } from '../../threedm/types'
+import Button from '../common/Button'
 
 const STATUS_LABEL: Record<StepStatus, string> = {
   nao_iniciado: 'Não iniciado', em_andamento: 'Em andamento', em_revisao: 'Em revisão', concluido: 'Concluído',
@@ -24,14 +25,14 @@ export default function StepHeader({ sid, stepDef, state, groups, by, readOnly, 
   const patch = (p: Partial<StepState>) => void updateStep(db, sid, by, stepDef.id, p)
 
   return (
-    <header className="mb-4 rounded border bg-white p-4">
+    <header className="mb-4 rounded-md border bg-white p-4">
       <h2 className="text-xl font-semibold">{stepDef.id} · {stepDef.title}</h2>
       <p className="text-sm text-slate-600">{stepDef.description}</p>
       {stepDef.guidance && (
         <div className="mt-2">
-          <button className="text-sm text-blue-700 underline" aria-expanded={guidanceOpen} onClick={() => setGuidanceOpen((v) => !v)}>
+          <Button size="sm" variant="plain" className="-ml-2 text-blue-700" aria-expanded={guidanceOpen} onClick={() => setGuidanceOpen((v) => !v)}>
             {guidanceOpen ? 'Ocultar orientações' : 'Ver orientações'}
-          </button>
+          </Button>
           {guidanceOpen && <p className="mt-1 rounded bg-blue-50 p-2 text-sm">{stepDef.guidance}</p>}
         </div>
       )}
@@ -68,12 +69,12 @@ export default function StepHeader({ sid, stepDef, state, groups, by, readOnly, 
       {!readOnly && isAdmin && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {!closed && (
-            <button className="rounded bg-emerald-600 px-3 py-1 text-white" onClick={() => void closeStep(db, sid, by, stepDef.id, conclusion)}>
+            <Button variant="primary" onClick={() => void closeStep(db, sid, by, stepDef.id, conclusion)}>
               Concluir etapa
-            </button>
+            </Button>
           )}
           {closed && !reopening && (
-            <button className="rounded border px-3 py-1" onClick={() => setReopening(true)}>Reabrir</button>
+            <Button onClick={() => setReopening(true)}>Reabrir</Button>
           )}
           {closed && reopening && (
             <form className="flex gap-2" onSubmit={(e) => {
@@ -83,8 +84,8 @@ export default function StepHeader({ sid, stepDef, state, groups, by, readOnly, 
             }}>
               <input aria-label="Motivo da reabertura" placeholder="Motivo da reabertura" required value={reason}
                 onChange={(e) => setReason(e.target.value)} className="rounded border px-2 py-1" />
-              <button type="submit" className="rounded bg-amber-600 px-3 py-1 text-white">Confirmar reabertura</button>
-              <button type="button" className="px-2" onClick={() => setReopening(false)}>Cancelar</button>
+              <Button type="submit" variant="primary">Confirmar reabertura</Button>
+              <Button variant="plain" onClick={() => setReopening(false)}>Cancelar</Button>
             </form>
           )}
         </div>

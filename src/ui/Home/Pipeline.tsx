@@ -3,6 +3,7 @@ import type { PresenceMap } from '../../data/presence'
 import type { StepDef } from '../../threedm/template'
 import type { Group, StepState, StepStatus } from '../../threedm/types'
 import PresenceDots from '../common/PresenceDots'
+import { PipelineSkeleton } from '../common/Loading'
 
 const STATUS_LABEL: Record<StepStatus, string> = {
   nao_iniciado: 'Não iniciado',
@@ -28,11 +29,13 @@ export interface PipelineProps {
   presence: PresenceMap
   /** YYYY-MM-DD */
   today: string
+  /** Step states not loaded yet: show placeholders instead of every step as "Não iniciado". */
+  loading?: boolean
 }
 
 const fmtDate = (d: string) => d.split('-').reverse().join('/')
 
-export function Pipeline({ sid, stages, steps, stepStates, groups, aiPendingByStep, presence, today }: PipelineProps) {
+export function Pipeline({ sid, stages, steps, stepStates, groups, aiPendingByStep, presence, today, loading = false }: PipelineProps) {
   const states = new Map(stepStates.map((s) => [s.stepId, s]))
   const groupNames = new Map(groups.map((g) => [g.id, g.name]))
   const people = Object.values(presence)
@@ -42,7 +45,7 @@ export function Pipeline({ sid, stages, steps, stepStates, groups, aiPendingBySt
         <h1 className="text-lg font-semibold">Pipeline</h1>
         <span className="text-sm text-slate-600"><span aria-hidden className="mr-1 text-emerald-600">●</span>{people.length} online</span>
       </div>
-      <div className="flex gap-3 overflow-x-auto pb-2">
+      {loading ? <PipelineSkeleton /> : <div className="flex gap-3 overflow-x-auto pb-2">
         {stages.map((stage) => (
           <section key={stage.stage} data-testid="stage-column" className="w-64 shrink-0 rounded-lg bg-slate-100 p-2">
             <h2 className="mb-2 px-1 text-sm font-semibold text-slate-700">{stage.stage}. {stage.title}</h2>
@@ -58,7 +61,7 @@ export function Pipeline({ sid, stages, steps, stepStates, groups, aiPendingBySt
                   <Link
                     key={step.id} to={`/s/${sid}/step/${step.id}`} data-testid="step-card" data-step={step.id}
                     {...(overdue ? { 'data-overdue': '' } : {})}
-                    className={`block rounded-md border bg-white p-3 shadow-sm hover:shadow ${overdue ? 'border-red-400' : 'border-slate-200'}`}
+                    className={`block rounded-md border bg-white p-3 shadow-sm transition-shadow hover:shadow-md ${overdue ? 'border-red-400' : 'border-slate-200'}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="text-sm font-medium">{step.id} {step.title}</span>
@@ -80,7 +83,7 @@ export function Pipeline({ sid, stages, steps, stepStates, groups, aiPendingBySt
             </div>
           </section>
         ))}
-      </div>
+      </div>}
     </div>
   )
 }

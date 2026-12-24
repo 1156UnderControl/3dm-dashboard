@@ -4,6 +4,7 @@ import type { ColumnDef, ItemKindDef } from '../../threedm/template'
 import type { Item, Member } from '../../threedm/types'
 import ImageField from '../common/ImageField'
 import AiBadge from './AiBadge'
+import Button from '../common/Button'
 
 export interface RowActions {
   onSave: (item: Item, patch: Record<string, unknown>) => void
@@ -106,32 +107,32 @@ export default function ItemRow({ item, kindDef, members, disabled, presence, se
         return (
           <td key={col.key} className="px-2 py-1 align-top">
             <Cell item={item} col={col} members={members} disabled={disabled || rejected} actions={actions} />
-            {editor && <div className="text-xs text-amber-600">{editor.name} está editando</div>}
+            {editor && <div className="text-xs text-amber-700">{editor.name} está editando</div>}
           </td>
         )
       })}
       <td className="whitespace-nowrap px-2 py-1 align-top">
         {!disabled && pending && !rejecting && (
           <span className="flex gap-1">
-            <button aria-label="Aceitar" title="Aceitar" className="text-green-700" onClick={() => actions.onAccept(item)}>✓</button>
-            <button aria-label="Rejeitar" title="Rejeitar" className="text-red-700" onClick={() => setRejecting(true)}>✗</button>
-            <button aria-label="Editar" title="Editar (edite qualquer célula)" className="text-slate-700"
-              onClick={(e) => e.currentTarget.closest('tr')?.querySelector<HTMLElement>('input,textarea,select')?.focus()}>✎</button>
+            <Button size="icon" variant="plain" aria-label="Aceitar" title="Aceitar" className="text-green-700 hover:bg-green-50" onClick={() => actions.onAccept(item)}>✓</Button>
+            <Button size="icon" variant="destructive" aria-label="Rejeitar" title="Rejeitar" onClick={() => setRejecting(true)}>✗</Button>
+            <Button size="icon" variant="plain" aria-label="Editar" title="Editar (edite qualquer célula)"
+              onClick={(e) => e.currentTarget.closest('tr')?.querySelector<HTMLElement>('input,textarea,select')?.focus()}>✎</Button>
           </span>
         )}
         {!disabled && rejecting && (
-          <span className="flex gap-1">
+          <span className="flex items-center gap-1">
             <input aria-label="Motivo (opcional)" placeholder="Motivo (opcional)" value={reason}
-              onChange={(e) => setReason(e.target.value)} className="w-32 rounded border px-1 text-xs" />
-            <button className="text-xs text-red-700" onClick={() => { actions.onReject(item, reason.trim() || undefined); setRejecting(false); setReason('') }}>Confirmar</button>
-            <button className="text-xs" onClick={() => setRejecting(false)}>Cancelar</button>
+              onChange={(e) => setReason(e.target.value)} className="h-7 w-32 rounded border px-1.5 text-xs" />
+            <Button size="sm" variant="destructive" onClick={() => { actions.onReject(item, reason.trim() || undefined); setRejecting(false); setReason('') }}>Rejeitar</Button>
+            <Button size="sm" variant="plain" onClick={() => setRejecting(false)}>Cancelar</Button>
           </span>
         )}
         {!disabled && !isAi && (
-          <button className="text-xs text-red-600" onClick={() => actions.onDelete(item)}>Excluir</button>
+          <Button size="sm" variant="destructive" onClick={() => actions.onDelete(item)}>Excluir</Button>
         )}
         {actions.onHistory && (
-          <button className="ml-1 text-xs text-slate-600" onClick={() => actions.onHistory?.(item)}>Histórico</button>
+          <Button size="sm" variant="plain" className="ml-1" onClick={() => actions.onHistory?.(item)}>Histórico</Button>
         )}
       </td>
     </tr>
