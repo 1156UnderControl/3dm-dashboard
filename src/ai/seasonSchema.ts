@@ -37,6 +37,10 @@ export const SectionA = SeasonExtraction.pick({ gameName: true, gamePieces: true
 export const SectionB = SeasonExtraction.pick({ rules: true, questions: true })
 export const SectionC = SeasonExtraction.pick({ skills: true, autos: true, history: true })
 export const SectionD = SeasonExtraction.pick({ priorityDraft: true, prototypeDraft: true, archetypeDraft: true })
+/** Final pass over the rule candidates of every chunk. */
+export const RuleSelection = SeasonExtraction.pick({ rules: true })
+/** Rules kept after selection; the prompt asks for 10 to 15. */
+export const MAX_RULES = 15
 
 export type ArrayField = Exclude<keyof SeasonExtraction, 'gameName'>
 export const ARRAY_FIELDS: ArrayField[] = [
@@ -55,5 +59,4 @@ Regras:
 - Cite os IDs das regras e as seções do manual (ex.: G403, R103, 6.4.2). Para regras, "key" é exatamente o ID da regra (ex.: G403).
 - Todas as outras "key" são slugs estáveis em minúsculas e hífens, derivados do conteúdo (ex.: coletar-fuel-chao), para que a mesma coisa receba a mesma key em execuções futuras.
 - Extraia apenas o que está no trecho recebido; se uma seção não aparecer no trecho, devolva a lista vazia.
-- Na análise histórica, use seu conhecimento de jogos anteriores da FRC (ano/jogo, robô de referência, mecanismo) e registre qualquer incerteza em "observacoes".
-- Seja objetivo e completo: inclua todas as regras de gameplay e de robô relevantes para o design e a estratégia.`
+- Seja seletivo: prefira poucas regras que mudam o design ou a estratégia deste jogo a listas longas.`

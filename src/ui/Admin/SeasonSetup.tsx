@@ -23,9 +23,9 @@ import { PageSkeleton, ProgressBar } from '../common/Loading'
 type Phase = 'idle' | 'reading' | 'preview' | 'writing' | 'done'
 
 function progressText(done: number, total: number): string {
-  const parts = Math.max(1, (total - 1) / 3)
-  if (done >= total - 1 && total > 1) return 'Gerando rascunhos de prioridades, protótipos e arquétipos…'
-  return `Lendo parte ${Math.min(parts, Math.floor(done / 3) + 1)} de ${parts}…`
+  const parts = Math.max(1, (total - 1) / 2)
+  if (done >= total - 1 && total > 1) return 'Selecionando as regras mais importantes…'
+  return `Lendo parte ${Math.min(parts, Math.floor(done / 2) + 1)} de ${parts}…`
 }
 
 export default function SeasonSetup() {
@@ -139,8 +139,9 @@ export default function SeasonSetup() {
     <section className="max-w-2xl space-y-4">
       <h2 className="text-xl font-semibold">Configurar temporada pelo manual · {season.name}</h2>
       <p className="text-sm text-slate-600">
-        A IA lê o manual do jogo e cria itens sugeridos (marcados como IA) nas etapas do 3DM. Itens já existentes,
-        editados ou rejeitados nunca são sobrescritos. O PDF fica salvo apenas neste navegador.
+        A IA lê o manual e preenche o Resumo (1.1) e a Decomposição do jogo (1.2): pontuação, RPs, as regras específicas
+        deste jogo e as respostas das burning questions. Itens já existentes, editados ou rejeitados nunca são sobrescritos.
+        O PDF fica salvo apenas neste navegador.
       </p>
       <label className="block text-sm font-medium">Manual do jogo (PDF)
         <input type="file" accept="application/pdf" disabled={busy} className="mt-1 block"

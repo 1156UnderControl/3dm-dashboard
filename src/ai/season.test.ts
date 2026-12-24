@@ -6,6 +6,7 @@ import { dedupeAiItems, mergeExtraction, normalizeKey } from './toItems'
 import { AiError } from './errors'
 import type { AiProvider, AiRequest } from './provider'
 import type { Item } from '../threedm/types'
+import { BURNING_QUESTIONS } from '../threedm/template'
 
 async function makePdf(pages: number): Promise<Uint8Array> {
   const pdf = await PDFDocument.create()
@@ -13,6 +14,20 @@ async function makePdf(pages: number): Promise<Uint8Array> {
   return pdf.save()
 }
 const pageCount = async (b: Uint8Array) => (await PDFDocument.load(b)).getPageCount()
+
+/** Provider returning empty sections; `candidates` as rules of each rules call, `selected` from the selection call. */
+function echo(calls: AiRequest<unknown>[], candidates: string[] = [], selected: string[] = []): AiProvider {
+  return {
+    generate: vi.fn(async <T,>(req: AiRequest<T>) => {
+      calls.push(req as AiRequest<unknown>)
+      if (req.schemaName === 'season_rule_selection') return { rules: selected.map((k) => rule(k, 't')) } as T
+      const out: Record<string, unknown> = {}
+      for (const k of Object.keys((req.schema as unknown as { shape: Record<string, unknown> }).shape)) out[k] = k === 'gameName' ? '' : []
+      if ('rules' in out) out.rules = candidates.map((k) => rule(k, 't'))
+      return out as T
+    }) as AiProvider['generate'],
+  }
+}
 
 const ex = (patch: Partial<SeasonExtraction>): SeasonExtraction => ({ ...emptyExtraction(), ...patch })
 const rule = (key: string, texto: string) => ({ key, texto, porque: 'p', penalidade: 'MINOR FOUL', categoria: 'Gameplay' })
@@ -68,31 +83,59 @@ describe('mergeExtraction', () => {
 })
 
 describe('extractSeason', () => {
-  test('extractSeason calls provider 3x per chunk + 1 drafts call and reports progress', async () => {
+  test('extractSeason calls provider 2x per chunk + 1 rule selection and reports progress', async () => {
     const calls: AiRequest<unknown>[] = []
     const provider: AiProvider = {
       generate: vi.fn(async <T,>(req: AiRequest<T>) => {
         calls.push(req as AiRequest<unknown>)
         const n = calls.length
+        if (req.schemaName === 'season_rule_selection') return { rules: [rule('G2', 't'), rule('G4', 't')] } as T
         const shape = Object.keys((req.schema as unknown as { shape: Record<string, unknown> }).shape)
         const out: Record<string, unknown> = {}
         for (const k of shape) out[k] = k === 'gameName' ? 'REBUILT' : []
         if (shape.includes('rules')) out.rules = [rule(`G${n}`, 't')]
-        if (shape.includes('priorityDraft')) out.priorityDraft = [{ key: 'p1', item: 'Coletar FUEL', bucket: 'Precisamos', motivo: 'm' }]
         return out as T
       }) as AiProvider['generate'],
     }
     const progress: [number, number][] = []
     const res = await extractSeason(provider, await makePdf(40), (d, t) => progress.push([d, t]))
-    expect(calls).toHaveLength(2 * 3 + 1)
-    expect(calls.slice(0, 6).every((c) => c.content[0].type === 'pdf' && c.content[0].cache === true)).toBe(true)
-    expect(calls.slice(0, 6).every((c) => c.content[0].type === 'pdf')).toBe(true)
-    expect(calls[6].content.every((c) => c.type === 'text')).toBe(true)
-    expect(progress.at(-1)).toEqual([7, 7])
-    expect(progress.map((p) => p[0])).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+    expect(calls.map((c) => c.schemaName)).toEqual(['season_overview', 'season_rules', 'season_overview', 'season_rules', 'season_rule_selection'])
+    expect(calls.slice(0, 4).every((c) => c.content[0].type === 'pdf' && c.content[0].cache === true)).toBe(true)
+    expect(calls[4].content.every((c) => c.type === 'text')).toBe(true)
+    expect(JSON.stringify(calls[4].content)).toContain('G2')
+    expect(progress.at(-1)).toEqual([5, 5])
+    expect(progress.map((p) => p[0])).toEqual([0, 1, 2, 3, 4, 5])
     expect(res.gameName).toBe('REBUILT')
-    expect(res.rules).toHaveLength(2)
-    expect(res.priorityDraft).toHaveLength(1)
+    expect(res.rules.map((r) => r.key)).toEqual(['G2', 'G4'])
+    expect(res.skills).toEqual([]); expect(res.autos).toEqual([]); expect(res.history).toEqual([])
+    expect(res.priorityDraft).toEqual([]); expect(res.prototypeDraft).toEqual([]); expect(res.archetypeDraft).toEqual([])
+  })
+
+  test('the rules prompt lists the burning questions', async () => {
+    const calls: AiRequest<unknown>[] = []
+    await extractSeason(echo(calls), await makePdf(2))
+    const rulesText = JSON.stringify(calls.find((c) => c.schemaName === 'season_rules')!.content)
+    for (const q of BURNING_QUESTIONS) expect(rulesText).toContain(q)
+  })
+
+  test('no rule candidates skips the selection call', async () => {
+    const calls: AiRequest<unknown>[] = []
+    const progress: [number, number][] = []
+    const res = await extractSeason(echo(calls), await makePdf(2), (d, t) => progress.push([d, t]))
+    expect(calls.some((c) => c.schemaName === 'season_rule_selection')).toBe(false)
+    expect(res.rules).toEqual([])
+    expect(progress.at(-1)).toEqual([3, 3])
+  })
+
+  test('selection is capped at 15 rules', async () => {
+    const ids = Array.from({ length: 20 }, (_, i) => `G${401 + i}`)
+    const res = await extractSeason(echo([], ids, ids), await makePdf(2))
+    expect(res.rules).toHaveLength(15)
+  })
+
+  test('selection keeps only candidate rule IDs', async () => {
+    const res = await extractSeason(echo([], ['G403', 'G407'], ['g403', 'G999']), await makePdf(2))
+    expect(res.rules.map((r) => r.key)).toEqual(['g403'])
   })
 })
 
@@ -137,20 +180,12 @@ describe('key normalization and dedupe (re-running setup)', () => {
 
   test('extractSeason passes existing keys per section into the prompts', async () => {
     const calls: AiRequest<unknown>[] = []
-    const provider: AiProvider = {
-      generate: vi.fn(async <T,>(req: AiRequest<T>) => {
-        calls.push(req as AiRequest<unknown>)
-        const out: Record<string, unknown> = {}
-        for (const k of Object.keys((req.schema as unknown as { shape: Record<string, unknown> }).shape)) out[k] = k === 'gameName' ? '' : []
-        return out as T
-      }) as AiProvider['generate'],
-    }
-    await extractSeason(provider, await makePdf(2), undefined, ['rule:G403', 'skill:coletar-fuel', 'priority:fuel-rapido', 'scoring:fuel-hub'])
+    await extractSeason(echo(calls, ['G407'], ['G407']), await makePdf(2), undefined, ['rule:G403', 'skill:coletar-fuel', 'scoring:fuel-hub'])
     const text = (i: number) => JSON.stringify(calls[i].content.filter((c) => c.type === 'text'))
     expect(text(0)).toContain('fuel-hub'); expect(text(0)).not.toContain('G403')
-    expect(text(1)).toContain('G403'); expect(text(1)).toContain('reutilize')
-    expect(text(2)).toContain('coletar-fuel'); expect(text(2)).not.toContain('G403')
-    expect(text(3)).toContain('fuel-rapido')
+    expect(text(1)).toContain('G403'); expect(text(1)).toContain('reutilize'); expect(text(1)).not.toContain('coletar-fuel')
+    expect(calls[2].schemaName).toBe('season_rule_selection')
+    expect(text(2)).toContain('G403')
   })
 })
 
@@ -173,7 +208,7 @@ describe('extractSeason too-large retry', () => {
       }) as AiProvider['generate'],
     }
     const res = await extractSeason(provider, await makePdf(10))
-    expect(pages).toEqual([10, 5, 5, 10, 10])
+    expect(pages).toEqual([10, 5, 5, 10])
     expect(res.scoring).toHaveLength(2)
     expect(res.gameName).toBe('G')
   })
@@ -194,14 +229,16 @@ describe('extractSeason too-large retry', () => {
       }) as AiProvider['generate'],
     }
     await extractSeason(provider, await makePdf(20))
-    // overview: 20 → 10+10 → 5+5+5+5; then rules and skills on the whole 20-page chunk
-    expect(pages).toEqual([20, 10, 5, 5, 10, 5, 5, 20, 20])
+    // overview: 20 → 10+10 → 5+5+5+5; then rules on the whole 20-page chunk
+    expect(pages).toEqual([20, 10, 5, 5, 10, 5, 5, 20])
   })
 
   test('a truncated answer splits that section recursively, down to 2 pages', async () => {
     const pages: number[] = []
+    let selectionInput = ''
     const provider: AiProvider = {
       generate: vi.fn(async <T,>(req: AiRequest<T>) => {
+        if (req.schemaName === 'season_rule_selection') { selectionInput = req.content.map((c) => (c.type === 'text' ? c.text : '')).join(''); return { rules: [] } as T }
         const pdf = req.content.find((c) => c.type === 'pdf')
         if (pdf && pdf.type === 'pdf') {
           const n = await pageCount(Uint8Array.from(atob(pdf.base64), (c) => c.charCodeAt(0)))
@@ -214,10 +251,11 @@ describe('extractSeason too-large retry', () => {
         return out as T
       }) as AiProvider['generate'],
     }
-    const res = await extractSeason(provider, await makePdf(16))
-    // rules: 16 → 8+8 → 4+4+4+4; overview and skills on the whole chunk
-    expect(pages).toEqual([16, 16, 8, 4, 4, 8, 4, 4, 16])
-    expect(res.rules).toHaveLength(4)
+    await extractSeason(provider, await makePdf(16))
+    // rules: 16 → 8+8 → 4+4+4+4; overview on the whole chunk
+    expect(pages).toEqual([16, 16, 8, 4, 4, 8, 4, 4])
+    // the four quarter answers all reach the selection as candidates
+    for (const k of ['G4', 'G5', 'G7', 'G8']) expect(selectionInput).toContain(`"key":"${k}"`)
   })
 
   test('truncation on a 1-page chunk is reported', async () => {

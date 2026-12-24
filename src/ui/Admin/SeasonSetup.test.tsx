@@ -70,14 +70,14 @@ describe('SeasonSetup', () => {
   test('reading the manual shows a determinate progress bar', async () => {
     let finish: (v: unknown) => void = () => {}
     h.extract.mockImplementation(async (_p: unknown, _b: unknown, onProgress: (d: number, t: number) => void) => {
-      onProgress(3, 7)
+      onProgress(3, 5)
       return new Promise((r) => { finish = r })
     })
     renderPage()
     pick()
     fireEvent.click(await screen.findByText('Ler manual com IA'))
     const bar = await screen.findByRole('progressbar', { name: /Lendo parte 2 de 2/ })
-    expect(bar).toHaveAttribute('aria-valuenow', '43')
+    expect(bar).toHaveAttribute('aria-valuenow', '60')
     expect(screen.getByText('Ler manual com IA')).toHaveAttribute('aria-busy', 'true')
     finish({ ...emptyExtraction(), gameName: 'G' })
     await screen.findByText(/itens novos/)
@@ -123,6 +123,22 @@ describe('SeasonSetup', () => {
     pick()
     fireEvent.click(await screen.findByText('Ler manual com IA'))
     expect(await screen.findByText(/Resposta truncada/)).toBeInTheDocument()
+  })
+
+  test('last progress step names the rule selection', async () => {
+    h.extract.mockImplementation(async (_p: unknown, _b: unknown, onProgress: (d: number, t: number) => void) => {
+      onProgress(4, 5)
+      return new Promise(() => {})
+    })
+    renderPage()
+    pick()
+    fireEvent.click(await screen.findByText('Ler manual com IA'))
+    expect(await screen.findByRole('progressbar', { name: 'Selecionando as regras mais importantes…' })).toBeInTheDocument()
+  })
+
+  test('describes that only 1.1 and 1.2 are filled', () => {
+    renderPage()
+    expect(screen.getByText(/preenche o Resumo \(1\.1\) e a Decomposição do jogo \(1\.2\)/)).toBeInTheDocument()
   })
 
   test('archived season is read-only', () => {
