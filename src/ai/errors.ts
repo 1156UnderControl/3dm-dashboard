@@ -1,5 +1,5 @@
 /** AI error type and messages (no Firebase/SDK deps, safe to import anywhere). */
-export type AiErrorCode = 'no-key' | 'invalid-key' | 'rate-limit' | 'invalid-output' | 'network' | 'request' | 'server'
+export type AiErrorCode = 'no-key' | 'invalid-key' | 'rate-limit' | 'invalid-output' | 'truncated' | 'network' | 'request' | 'server'
 
 export class AiError extends Error {
   code: AiErrorCode
@@ -18,6 +18,7 @@ const MESSAGES: Record<AiErrorCode, string> = {
   'invalid-key': 'Chave inválida.',
   'rate-limit': 'Limite de requisições atingido. Tente novamente em instantes.',
   'invalid-output': 'A IA devolveu uma resposta inválida. Tente novamente.',
+  truncated: 'Resposta truncada (limite de tokens atingido). Tente com um trecho menor.',
   network: 'Falha de rede ao falar com a IA.',
   request: 'A IA recusou o pedido.',
   server: 'Serviço de IA indisponível, tente de novo',

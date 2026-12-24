@@ -198,6 +198,34 @@ describe('extractSeason too-large retry', () => {
     expect(pages).toEqual([20, 10, 5, 5, 10, 5, 5, 20, 20])
   })
 
+  test('a truncated answer splits that section recursively, down to 2 pages', async () => {
+    const pages: number[] = []
+    const provider: AiProvider = {
+      generate: vi.fn(async <T,>(req: AiRequest<T>) => {
+        const pdf = req.content.find((c) => c.type === 'pdf')
+        if (pdf && pdf.type === 'pdf') {
+          const n = await pageCount(Uint8Array.from(atob(pdf.base64), (c) => c.charCodeAt(0)))
+          pages.push(n)
+          if (n > 4 && req.schemaName === 'season_rules') throw new AiError('truncated', 'Resposta truncada', undefined)
+        }
+        const out: Record<string, unknown> = {}
+        for (const k of Object.keys((req.schema as unknown as { shape: Record<string, unknown> }).shape)) out[k] = k === 'gameName' ? 'G' : []
+        if ('rules' in out) out.rules = [{ key: `G${pages.length}`, texto: `t${pages.length}`, porque: 'p', penalidade: '', categoria: 'Gameplay' }]
+        return out as T
+      }) as AiProvider['generate'],
+    }
+    const res = await extractSeason(provider, await makePdf(16))
+    // rules: 16 → 8+8 → 4+4+4+4; overview and skills on the whole chunk
+    expect(pages).toEqual([16, 16, 8, 4, 4, 8, 4, 4, 16])
+    expect(res.rules).toHaveLength(4)
+  })
+
+  test('truncation on a 1-page chunk is reported', async () => {
+    const provider: AiProvider = { generate: vi.fn(async () => { throw new AiError('truncated', 'x') }) as AiProvider['generate'] }
+    await expect(extractSeason(provider, await makePdf(1))).rejects.toMatchObject({ code: 'truncated' })
+    expect(provider.generate).toHaveBeenCalledTimes(1)
+  })
+
   test('rate limit on a tiny chunk is reported, not split further', async () => {
     const provider: AiProvider = { generate: vi.fn(async () => { throw new AiError('rate-limit', 'x', 429) }) as AiProvider['generate'] }
     await expect(extractSeason(provider, await makePdf(3))).rejects.toMatchObject({ code: 'rate-limit' })

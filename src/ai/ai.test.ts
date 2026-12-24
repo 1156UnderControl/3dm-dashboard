@@ -4,7 +4,8 @@ import { z } from 'zod'
 const anthropicCreate = vi.fn()
 const openaiCreate = vi.fn()
 vi.mock('@anthropic-ai/sdk', () => ({
-  default: class { messages = { create: anthropicCreate } },
+  // Requests go through messages.stream(...).finalMessage(); the mock records the params on anthropicCreate.
+  default: class { messages = { stream: (params: unknown) => ({ finalMessage: () => anthropicCreate(params) }) } },
 }))
 vi.mock('openai', () => ({
   default: class { responses = { create: openaiCreate } },
@@ -65,7 +66,7 @@ describe('keys', () => {
 
 describe('anthropic', () => {
   beforeEach(() => setKey('anthropic', 'k'))
-  test('asks for structured JSON output (no forced tool) and sends pdf as document block', async () => {
+  test('asks for structured JSON output (no forced tool), streamed, and sends pdf as document block', async () => {
     anthropicCreate.mockResolvedValue({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"n":7}' }] })
     const out = await getProvider(cfgA, {}).generate(req)
     expect(out).toEqual({ n: 7 })
@@ -73,7 +74,7 @@ describe('anthropic', () => {
     expect(arg.tool_choice).toBeUndefined(); expect(arg.tools).toBeUndefined()
     expect(arg.output_config.format.type).toBe('json_schema')
     expect(arg.output_config.format.schema.properties.n).toBeDefined()
-    expect(arg.max_tokens).toBe(16000); expect(arg.model).toBe('claude-sonnet-5-5')
+    expect(arg.max_tokens).toBe(64000); expect(arg.model).toBe('claude-sonnet-5-5')
     expect(arg.messages[0].content[0]).toEqual({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'QUJD' } })
     expect(arg.messages[0].content[0].cache_control).toBeUndefined()
     expect(arg.messages[0].content[1]).toEqual({ type: 'text', text: 'hi' })
@@ -112,7 +113,7 @@ describe('anthropic', () => {
   })
   test('max_tokens stop is reported as truncation', async () => {
     anthropicCreate.mockResolvedValue({ stop_reason: 'max_tokens', content: [] })
-    await expect(getProvider(cfgA, {}).generate(req)).rejects.toMatchObject({ code: 'invalid-output', message: expect.stringMatching(/trunc/i) })
+    await expect(getProvider(cfgA, {}).generate(req)).rejects.toMatchObject({ code: 'truncated', message: expect.stringMatching(/trunc/i) })
   })
 })
 
@@ -130,6 +131,8 @@ describe('openai', () => {
     await expect(getProvider(cfgO, {}).generate(req)).rejects.toMatchObject({ code: 'invalid-key' })
     openaiCreate.mockResolvedValueOnce({ status: 'completed', output_text: 'not json' })
     await expect(getProvider(cfgO, {}).generate(req)).rejects.toMatchObject({ code: 'invalid-output' })
+    openaiCreate.mockResolvedValueOnce({ status: 'incomplete', output_text: '' })
+    await expect(getProvider(cfgO, {}).generate(req)).rejects.toMatchObject({ code: 'truncated' })
   })
 })
 
