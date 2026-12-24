@@ -178,6 +178,19 @@ export const STEPS: StepDef[] = [
   },
 ];
 
+/** Burning questions of step 1.2, from the team's 3DM spreadsheet template; seeded with every new season. */
+export const BURNING_QUESTIONS: readonly string[] = [
+  'Quantos objetos de jogo o robô pode carregar?',
+  'Qual a extensão máxima permitida do frame perimeter?',
+  'Qual o limite de altura?',
+  'Quais zonas são protegidas e em quais situações?',
+  'Onde o robô inicia a partida?',
+  'Quantos objetos de cada estão em jogo?',
+  'Onde o robô coleta o objeto?',
+  'Como o jogador humano interage com o jogo?',
+  "De que formas posso ganhar RP's?",
+];
+
 export function getStep(id: string): StepDef {
   const step = STEPS.find((s) => s.id === id);
   if (!step) throw new Error(`Unknown step id: ${id}`);
