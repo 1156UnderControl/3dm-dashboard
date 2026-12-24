@@ -14,13 +14,14 @@ const byStep: Record<string, unknown[]> = {
   '2': [mkI('p1', '2', 'priority', { item: 'Coletar FUEL', bucket: 'Precisamos' }),
     mkI('p2', '2', 'priority', { item: 'Escalar', bucket: 'Queremos' }),
     mkI('p3', '2', 'priority', { item: 'Ignorado', bucket: 'Ignorar' })],
-  '4.1': [mkI('a1', '4.1', 'archetype', { nome: 'Arq A' })],
+  '4.1': [mkI('a1', '4.1', 'archetype', { nome: 'Arq A' }), mkI('a2', '4.1', 'archetype', { nome: 'Arq B' })],
 }
 vi.mock('../../data/hooks', () => ({
   useItems: (_s: string, step: string) => ({ data: byStep[step] ?? [], loading: false, error: null }),
 }))
 const scoreMock = vi.fn()
-vi.mock('../../threedm/matrix', () => ({ scoreMatrix: (i: unknown) => scoreMock(i) }))
+const closeMock = vi.fn()
+vi.mock('../../threedm/matrix', () => ({ scoreMatrix: (i: unknown) => scoreMock(i), closeCall: (...a: unknown[]) => closeMock(...a) }))
 
 import { createItem, updateItem } from '../../data/items'
 import { getStep } from '../../threedm/template'
@@ -37,7 +38,8 @@ const renderIt = (items: Item[]) =>
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(createItem).mockImplementation(() => Promise.resolve('new1'))
-  scoreMock.mockReturnValue({ a1: { coveragePct: 0.5, weighted: 0.8, finalPct: 83, missingNeeds: [] } })
+  scoreMock.mockReturnValue({ a1: { coveragePct: 0.5, finalPct: 83, missingNeeds: [] }, a2: { coveragePct: 0.5, finalPct: 40, missingNeeds: [] } })
+  closeMock.mockReturnValue(null)
 })
 
 describe('DecisionMatrix', () => {
@@ -45,12 +47,32 @@ describe('DecisionMatrix', () => {
     renderIt(own())
     expect(screen.getByTestId('final-a1')).toHaveTextContent('83%')
     expect(screen.getByTestId('coverage-a1')).toHaveTextContent('50%')
-    expect(screen.getByTestId('weighted-a1')).toHaveTextContent('80%')
+    expect(screen.queryByTestId('weighted-a1')).toBeNull()
     expect(screen.queryByText(/Precisamos não atendidas/)).toBeNull()
   })
 
+  it('warns on a close call', () => {
+    scoreMock.mockReturnValue({ a1: { coveragePct: 0.88, finalPct: 83, missingNeeds: [] }, a2: { coveragePct: 1, finalPct: 79, missingNeeds: [] } })
+    closeMock.mockReturnValue({ top: 'a1', rival: 'a2' })
+    renderIt(own())
+    expect(screen.getByText('Arq A tem a maior nota (83%), mas Arq B cobre mais prioridades (100% contra 88%) e está só 4 pontos atrás.')).toBeInTheDocument()
+  })
+
+  it('shows the rubric line for the current grade', () => {
+    renderIt([mkI('at2', '4.2', 'attribute', { atributo: 'Driver friendly', peso: 0.15 }),
+      mkI('sc1', '4.2', 'score', { archetypeId: 'a1', attribute: 'Driver friendly', nota: 4 })] as Item[])
+    expect(screen.getByText('4: Controles quase todos intuitivos, curva de aprendizado curta')).toBeInTheDocument()
+  })
+
+  it('Gabarito opens the five levels', async () => {
+    renderIt([mkI('at2', '4.2', 'attribute', { atributo: 'Driver friendly', peso: 0.15 })] as Item[])
+    await userEvent.click(screen.getByRole('button', { name: 'Gabarito' }))
+    expect(screen.getByText('1: Interface pouco intuitiva, curva de aprendizado íngreme')).toBeInTheDocument()
+    expect(screen.getByText('5: Intuitivo e fácil de operar')).toBeInTheDocument()
+  })
+
   it('warns about uncovered Precisamos', () => {
-    scoreMock.mockReturnValue({ a1: { coveragePct: 0, weighted: 0, finalPct: 0, missingNeeds: ['p1'] } })
+    scoreMock.mockReturnValue({ a1: { coveragePct: 0, finalPct: 0, missingNeeds: ['p1'] }, a2: { coveragePct: 0, finalPct: 0, missingNeeds: [] } })
     renderIt(own())
     expect(screen.getByText(/Precisamos não atendidas/)).toHaveTextContent('Coletar FUEL')
   })
@@ -107,14 +129,14 @@ describe('DecisionMatrix', () => {
     expect(createItem).toHaveBeenCalledTimes(1)
   })
 
-  it('double-click Usar atributos padrão seeds 4 attributes once', async () => {
+  it('double-click Usar atributos padrão seeds 7 attributes once', async () => {
     vi.mocked(createItem).mockImplementation(() => new Promise((r) => setTimeout(() => r('x'), 30)))
     renderIt([])
     const btn = screen.getByRole('button', { name: 'Usar atributos padrão' })
     await userEvent.dblClick(btn)
-    await vi.waitFor(() => expect(createItem).toHaveBeenCalledTimes(4))
+    await vi.waitFor(() => expect(createItem).toHaveBeenCalledTimes(7), { timeout: 3000 })
     // wait for the last save to finish so its state update doesn't land after teardown
     await vi.waitFor(() => expect(btn).toBeEnabled())
-    expect(createItem).toHaveBeenCalledTimes(4)
+    expect(createItem).toHaveBeenCalledTimes(7)
   })
 })

@@ -2,19 +2,19 @@ import { useRef, useState } from 'react'
 import { db } from '../../firebase'
 import { createItem, updateItem } from '../../data/items'
 import { useItems } from '../../data/hooks'
-import { scoreMatrix } from '../../threedm/matrix'
+import { closeCall, scoreMatrix } from '../../threedm/matrix'
+import { DEFAULT_ATTRIBUTES, rubricFor } from '../../threedm/rubric'
 import type { Item } from '../../threedm/types'
 import ItemTable, { type ItemTableProps } from './ItemTable'
 import Button from '../common/Button'
 
-const DEFAULT_ATTRS: [string, number][] = [['Simplicity', 0.2], ['Versionabilidade', 0.15], ['CoG', 0.1], ['Knowledge Base', 0.2]]
 const pct = (n: number) => `${Math.round(n * 100)}%`
 type Props = Omit<ItemTableProps, 'kindDef'>
 
 function ScoreInput({ label, value, disabled, onSave }: { label: string; value: number | undefined; disabled: boolean; onSave: (n: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   return (
-    <input type="number" min={0} max={5} step="0.5" aria-label={label} disabled={disabled} className="w-16 rounded border px-1 py-0.5 text-sm"
+    <input type="number" min={1} max={5} step="0.1" aria-label={label} disabled={disabled} className="w-16 rounded border px-1 py-0.5 text-sm"
       value={draft ?? (value === undefined ? '' : String(value))}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
@@ -23,7 +23,7 @@ function ScoreInput({ label, value, disabled, onSave }: { label: string; value: 
         const was = draft
         setDraft(null)
         if (was.trim() === '' || Number.isNaN(n)) return
-        const v = Math.min(5, Math.max(0, n))
+        const v = Math.min(5, Math.max(1, n))
         if (v !== value) onSave(v)
       }} />
   )
@@ -36,6 +36,7 @@ export default function DecisionMatrix(props: Props) {
   const [chosen, setChosen] = useState<string | null>(null)
   const [just, setJust] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [rubricOpen, setRubricOpen] = useState<string | null>(null)
   const busyRef = useRef(false)
   const pending = useRef<Map<string, { id: string; p: Promise<string>; data: Record<string, unknown> }>>(new Map())
 
@@ -98,11 +99,15 @@ export default function DecisionMatrix(props: Props) {
     busyRef.current = true
     setBusy(true)
     try {
-      for (const [atributo, peso] of DEFAULT_ATTRS) await createItem(db, sid, by, { stepId: stepDef.id, kind: 'attribute', data: { atributo, peso } })
+      for (const [atributo, peso] of DEFAULT_ATTRIBUTES) await createItem(db, sid, by, { stepId: stepDef.id, kind: 'attribute', data: { atributo, peso } })
     } finally { busyRef.current = false; setBusy(false) }
   }
 
   const th = 'px-2 py-1 text-left text-xs font-medium'
+  const close = closeCall(result, archetypes.map((a) => a.id))
+  const archName = (id: string) => aname(archetypes.find((a) => a.id === id)!)
+  const gradeOf = (archetypeId: string, attribute: string) =>
+    scoreItems.find((s) => s.data.archetypeId === archetypeId && s.data.attribute === attribute)?.data.nota as number | undefined
   return (
     <div>
       <section className="mb-6">
@@ -142,23 +147,47 @@ export default function DecisionMatrix(props: Props) {
           <table className="w-full text-sm">
             <thead className="bg-slate-50"><tr><th className={th}>Atributo (peso)</th>{archetypes.map((a) => <th key={a.id} className={th}>{aname(a)}</th>)}</tr></thead>
             <tbody className="divide-y">
-              {attributes.map((at) => (
-                <tr key={at.atributo}>
-                  <td className="px-2 py-1">{at.atributo} ({at.peso})</td>
-                  {archetypes.map((a) => (
-                    <td key={a.id} className="px-2 py-1">
-                      <ScoreInput label={`${at.atributo} / ${aname(a)}`} disabled={readOnly}
-                        value={(scoreItems.find((s) => s.data.archetypeId === a.id && s.data.attribute === at.atributo)?.data.nota as number | undefined)}
-                        onSave={(n) => setScore(a.id, at.atributo, n)} />
+              {attributes.map((at) => {
+                const rubric = rubricFor(at.atributo)
+                const open = rubricOpen === at.atributo
+                return [
+                  <tr key={at.atributo}>
+                    <td className="px-2 py-1 align-top">
+                      {at.atributo} ({at.peso})
+                      {rubric && (
+                        <Button size="sm" variant="plain" className="ml-1 text-blue-700" aria-expanded={open}
+                          onClick={() => setRubricOpen(open ? null : at.atributo)}>Gabarito</Button>
+                      )}
                     </td>
-                  ))}
-                </tr>
-              ))}
+                    {archetypes.map((a) => {
+                      const nota = gradeOf(a.id, at.atributo)
+                      return (
+                        <td key={a.id} className="px-2 py-1 align-top">
+                          <ScoreInput label={`${at.atributo} / ${aname(a)}`} disabled={readOnly} value={nota}
+                            onSave={(n) => setScore(a.id, at.atributo, n)} />
+                          {rubric && nota !== undefined && nota >= 1 && (
+                            <div className="mt-0.5 max-w-48 text-xs text-slate-600">{Math.round(nota)}: {rubric.niveis[Math.round(nota) - 1]}</div>
+                          )}
+                        </td>
+                      )
+                    })}
+                  </tr>,
+                  open && rubric && (
+                    <tr key={`${at.atributo}-rubric`} className="bg-blue-50">
+                      <td colSpan={archetypes.length + 1} className="px-3 py-2 text-sm">
+                        <p className="mb-1 text-slate-700">{rubric.explicacao}</p>
+                        <ol className="grid gap-1 sm:grid-cols-5">
+                          {rubric.niveis.map((n, i) => <li key={i} className="rounded bg-white px-2 py-1">{i + 1}: {n}</li>)}
+                        </ol>
+                      </td>
+                    </tr>
+                  ),
+                ]
+              })}
             </tbody>
             <tfoot className="bg-slate-50 text-sm">
-              <tr><th className={th}>Cobertura</th>{archetypes.map((a) => <td key={a.id} data-testid={`coverage-${a.id}`} className="px-2 py-1">{pct(result[a.id]?.coveragePct ?? 0)}</td>)}</tr>
-              <tr><th className={th}>Ponderado</th>{archetypes.map((a) => <td key={a.id} data-testid={`weighted-${a.id}`} className="px-2 py-1">{pct(result[a.id]?.weighted ?? 0)}</td>)}</tr>
-              <tr><th className={th}>Final</th>{archetypes.map((a) => <td key={a.id} data-testid={`final-${a.id}`} className="px-2 py-1 font-semibold">{(result[a.id]?.finalPct ?? 0)}%</td>)}</tr>
+              <tr><th className={th}>Cobertura das prioridades</th>{archetypes.map((a) => <td key={a.id} data-testid={`coverage-${a.id}`} className="px-2 py-1">{pct(result[a.id]?.coveragePct ?? 0)}</td>)}</tr>
+              <tr><th className={th}>Nota final</th>{archetypes.map((a) => <td key={a.id} data-testid={`final-${a.id}`} className="px-2 py-1 font-semibold">{(result[a.id]?.finalPct ?? 0)}%</td>)}</tr>
             </tfoot>
           </table>
         </div>
@@ -170,6 +199,11 @@ export default function DecisionMatrix(props: Props) {
             </p>
           ) : null
         })}
+        {close && (
+          <p role="status" className="mt-2 rounded bg-amber-50 p-2 text-sm text-amber-900">
+            {`${archName(close.top)} tem a maior nota (${result[close.top].finalPct}%), mas ${archName(close.rival)} cobre mais prioridades (${pct(result[close.rival].coveragePct)} contra ${pct(result[close.top].coveragePct)}) e está só ${result[close.top].finalPct - result[close.rival].finalPct} pontos atrás.`}
+          </p>
+        )}
       </section>
 
       <section className="mb-6">
