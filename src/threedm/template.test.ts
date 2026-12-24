@@ -42,7 +42,7 @@ describe('3DM template', () => {
   test('special views and kinds', () => {
     expect(getStep('4.2').view).toBe('decision-matrix');
     expect(getStep('5.2').view).toBe('cad-flow');
-    expect(getStep('4.2').kinds.map((k) => k.kind)).toEqual(['attribute', 'score', 'coverage', 'choice']);
+    expect(getStep('4.2').kinds.map((k) => k.kind)).toEqual(['attribute', 'score', 'mechanism', 'coverage', 'choice']);
   });
 
   test('getStep throws for unknown id', () => {
@@ -75,5 +75,21 @@ describe('card layout', () => {
   })
   test('prompts for 1.1, 1.3 and 1.6', () => {
     for (const id of ['1.1', '1.3', '1.6']) expect(getStep(id).prompt?.length).toBeGreaterThan(20)
+  })
+})
+
+describe('4.2 rubric and mechanisms', () => {
+  test('rubric covers the default attributes except Versionabilidade', async () => {
+    const { DEFAULT_ATTRIBUTES, rubricFor } = await import('./rubric')
+    expect(DEFAULT_ATTRIBUTES.map(([a]) => a)).toEqual(['Simplicity', 'Versionabilidade', 'Driver friendly', 'CoG', 'Knowledge Base', 'Manufacturability', 'Cost'])
+    for (const [a] of DEFAULT_ATTRIBUTES.filter(([a]) => a !== 'Versionabilidade')) expect(rubricFor(a)?.niveis).toHaveLength(5)
+    expect(rubricFor('simplicity')).toBeDefined()
+    expect(rubricFor('Versionabilidade')).toBeUndefined()
+  })
+  test('4.2 has the mechanism kind and calculator columns', () => {
+    const s = getStep('4.2')
+    expect(s.kinds.find((k) => k.kind === 'mechanism')?.columns.map((c) => c.key)).toEqual(['archetypeId', 'nome', 'tipo', 'montadoEm', 'extras'])
+    expect(s.kinds.find((k) => k.kind === 'score')?.columns.map((c) => c.key)).toEqual(expect.arrayContaining(['reaproveitados', 'total', 'cog_cm']))
+    expect(s.kinds.find((k) => k.kind === 'attribute')?.columns.map((c) => c.key)).toEqual(expect.arrayContaining(['cog_min', 'cog_max']))
   })
 })

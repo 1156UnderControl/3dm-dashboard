@@ -80,3 +80,7 @@ Static SPA on Firebase Spark, no backend. UI copy in Portuguese, game terms in E
 ## Left to the builder
 
 Exact visual styling within the existing Tailwind tokens; the burning-question key scheme; the extra-question cap; how the field image is stored (reuse `ImageField`); prompt wording.
+
+## Queued after PR 3 — design pass with the team's branding
+
+Requested by the user on 2026-12-24 while PR 3 was in progress: a plan focused on **visual design**, using the Under Control 1156 logos and icons from `Logos 1156-20261224T232708Z-1-001.zip` (in the user's Downloads; not committed until chosen). The zip has: `Logo-Under-Vetor-Certo (1) 1.svg` (vector), `1156 LOGO sem fundo.png`, `Original LOGO.png`, `1156 _H_ LOGO.png/.jpg/.pdf`, `Logo-Mono-Branco.png`, `Original LOGO B&W.pdf`, `Original LOGO sem fundo.pdf`, `Girls In Control LOGO.pdf`. Start with `superpowers:brainstorming` (which logo where: header, favicon, login, presentation mode; brand colors from the logo) before planning.

@@ -170,10 +170,16 @@ export const STEPS: StepDef[] = [
   {
     id: '4.2', stage: 4, title: 'Escolha de arquétipo', view: 'decision-matrix',
     description: 'Uma matriz de decisão que nos ajuda a escolher o arquétipo ideal de robô.',
-    guidance: 'Defina atributos com pesos, dê notas a cada arquétipo, verifique a cobertura das prioridades e registre a justificativa da escolha.',
+    guidance: 'Marque quais prioridades cada arquétipo atende, dê notas de 1 a 5 para cada atributo seguindo o gabarito (use as calculadoras de simplicidade, Knowledge Base e CoG) e registre a justificativa da escolha. A cobertura das prioridades aparece separada da nota final.',
     kinds: [
-      { kind: 'attribute', label: 'Atributo', columns: [t('atributo', 'Atributo'), num('peso', 'Peso')] },
-      { kind: 'score', label: 'Nota', columns: [t('archetypeId', 'Arquétipo'), t('attribute', 'Atributo'), num('nota', 'Nota')] },
+      { kind: 'attribute', label: 'Atributo', columns: [
+        t('atributo', 'Atributo'), num('peso', 'Peso'), num('cog_min', 'CoG mínimo (cm)'), num('cog_max', 'CoG máximo (cm)')] },
+      { kind: 'score', label: 'Nota', columns: [
+        t('archetypeId', 'Arquétipo'), t('attribute', 'Atributo'), num('nota', 'Nota'),
+        num('reaproveitados', 'Subsistemas reaproveitados'), num('total', 'Total de subsistemas'), num('cog_cm', 'CoG (cm)')] },
+      { kind: 'mechanism', label: 'Mecanismo', columns: [
+        t('archetypeId', 'Arquétipo'), t('nome', 'Mecanismo'), en('tipo', 'Tipo', ['rot-pos', 'rot-cont', 'linear']),
+        t('montadoEm', 'Montado em'), num('extras', 'Estágios ou barras extras')] },
       { kind: 'coverage', label: 'Cobertura', columns: [
         t('archetypeId', 'Arquétipo'), t('priorityId', 'Prioridade'), col('bool', 'atende', 'Atende?')] },
       { kind: 'choice', label: 'Escolha', columns: [t('archetypeId', 'Arquétipo'), lt('justificativa', 'Justificativa')] },
