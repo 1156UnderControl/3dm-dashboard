@@ -10,9 +10,9 @@ import { AiError, aiErrorText, getProvider } from '../../ai/provider'
 import { extractSeason } from '../../ai/extract'
 import { pdfCache } from '../../ai/pdfCache'
 import { includedByDefault, parsePageRanges, readManualOutline, selectPages, type ManualOutline } from '../../ai/manualSections'
-import { countByStep, dedupeAiItems, mergeExtraction } from '../../ai/toItems'
+import { answerFills, countByStep, dedupeAiItems, mergeExtraction, type AnswerFill } from '../../ai/toItems'
 import type { SeasonExtraction } from '../../ai/seasonSchema'
-import { createItems } from '../../data/items'
+import { createItems, updateItem } from '../../data/items'
 import { itemsCol, seasonDoc } from '../../data/paths'
 import { STEPS } from '../../threedm/template'
 import type { Item, NewItem } from '../../threedm/types'
@@ -23,9 +23,9 @@ import { PageSkeleton, ProgressBar } from '../common/Loading'
 type Phase = 'idle' | 'reading' | 'preview' | 'writing' | 'done'
 
 function progressText(done: number, total: number): string {
-  const parts = Math.max(1, (total - 1) / 3)
-  if (done >= total - 1 && total > 1) return 'Gerando rascunhos de prioridades, protótipos e arquétipos…'
-  return `Lendo parte ${Math.min(parts, Math.floor(done / 3) + 1)} de ${parts}…`
+  const parts = Math.max(1, (total - 1) / 2)
+  if (done >= total - 1 && total > 1) return 'Selecionando as regras mais importantes…'
+  return `Lendo parte ${Math.min(parts, Math.floor(done / 2) + 1)} de ${parts}…`
 }
 
 export default function SeasonSetup() {
@@ -42,7 +42,9 @@ export default function SeasonSetup() {
   const [error, setError] = useState('')
   const [model, setModel] = useState<SeasonExtraction | null>(null)
   const [newItems, setNewItems] = useState<NewItem[]>([])
+  const [fills, setFills] = useState<AnswerFill[]>([])
   const [written, setWritten] = useState(0)
+  const [filled, setFilled] = useState(0)
   const [outline, setOutline] = useState<ManualOutline | null>(null)
   const [checked, setChecked] = useState<Set<number>>(new Set())
   const [ranges, setRanges] = useState('')
@@ -74,7 +76,7 @@ export default function SeasonSetup() {
   async function onPick(file: File | undefined) {
     if (!file || !sid) return
     const bytes = new Uint8Array(await file.arrayBuffer())
-    setPdf(bytes); setCached(false); setPhase('idle'); setError(''); setModel(null); setNewItems([])
+    setPdf(bytes); setCached(false); setPhase('idle'); setError(''); setModel(null); setNewItems([]); setFills([])
     try { await pdfCache.put(sid, bytes) } catch { /* cache is a convenience only */ }
   }
 
@@ -102,6 +104,7 @@ export default function SeasonSetup() {
       const ex = await extractSeason(provider, manual, (done, total) => setProgress({ done, total }), existingKeys)
       setModel(ex)
       setNewItems(mergeExtraction(ex, existing))
+      setFills(answerFills(ex, existing))
       setPhase('preview')
     } catch (e) {
       setPhase('idle')
@@ -123,7 +126,10 @@ export default function SeasonSetup() {
       await updateDoc(seasonDoc(db, sid), { model: JSON.parse(JSON.stringify(model)) })
       const missing = dedupeAiItems(newItems, await loadExisting(sid))
       const n = await createItems(db, sid, user.email, missing)
-      setWritten(n); setPhase('done')
+      // Against the live items: a question answered since the preview is left alone.
+      const live = answerFills(model, await loadExisting(sid))
+      for (const f of live) await updateItem(db, sid, user.email, f.item, f.patch)
+      setWritten(n); setFilled(live.length); setPhase('done')
     } catch {
       setPhase('preview')
       setError('Falha ao salvar no 3DM. Verifique a conexão e tente novamente.')
@@ -139,8 +145,9 @@ export default function SeasonSetup() {
     <section className="max-w-2xl space-y-4">
       <h2 className="text-xl font-semibold">Configurar temporada pelo manual · {season.name}</h2>
       <p className="text-sm text-slate-600">
-        A IA lê o manual do jogo e cria itens sugeridos (marcados como IA) nas etapas do 3DM. Itens já existentes,
-        editados ou rejeitados nunca são sobrescritos. O PDF fica salvo apenas neste navegador.
+        A IA lê o manual e preenche o Resumo (1.1) e a Decomposição do jogo (1.2): pontuação, RPs, as regras específicas
+        deste jogo e as respostas das burning questions. Itens já existentes, editados ou rejeitados nunca são sobrescritos.
+        O PDF fica salvo apenas neste navegador.
       </p>
       <label className="block text-sm font-medium">Manual do jogo (PDF)
         <input type="file" accept="application/pdf" disabled={busy} className="mt-1 block"
@@ -187,6 +194,7 @@ export default function SeasonSetup() {
       {(phase === 'preview' || phase === 'writing') && model && (
         <div className="space-y-3 rounded-md border bg-white p-3">
           <p className="font-medium">{model.gameName || 'Jogo'}: {newItems.length} itens novos</p>
+          {fills.length > 0 && <p className="text-sm">{`${fills.length} ${fills.length === 1 ? 'resposta' : 'respostas'} para perguntas existentes`}</p>}
           <ul className="text-sm">
             {STEPS.filter((s) => counts[s.id]).map((s) => (
               <li key={s.id} className="flex justify-between gap-2">
@@ -201,7 +209,7 @@ export default function SeasonSetup() {
         </div>
       )}
       {phase === 'done' && (
-        <p role="status" className="text-sm"><span>{`${written} itens adicionados ao 3DM.`}</span> <Link className={buttonClass('secondary', 'sm', 'ml-2')} to={`/s/${sid}`}>Ver pipeline</Link></p>
+        <p role="status" className="text-sm"><span>{`${written} itens adicionados ao 3DM.`}{filled > 0 && ` ${filled} ${filled === 1 ? 'resposta preenchida' : 'respostas preenchidas'}.`}</span> <Link className={buttonClass('secondary', 'sm', 'ml-2')} to={`/s/${sid}`}>Ver pipeline</Link></p>
       )}
     </section>
   )

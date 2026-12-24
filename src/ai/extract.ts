@@ -3,8 +3,9 @@ import type { z } from 'zod'
 import { AiError } from './errors'
 import type { AiContent, AiProvider } from './provider'
 import {
-  ARRAY_FIELDS, emptyExtraction, type ArrayField, SEASON_SYSTEM_PROMPT, SectionA, SectionB, SectionC, SectionD, type SeasonExtraction,
+  ARRAY_FIELDS, emptyExtraction, type ArrayField, MAX_RULES, RuleSelection, SEASON_SYSTEM_PROMPT, SectionA, SectionB, type SeasonExtraction,
 } from './seasonSchema'
+import { BURNING_QUESTIONS } from '../threedm/template'
 import { normalizeKey, primaryNorm, primaryText } from './toItems'
 
 /**
@@ -91,13 +92,20 @@ async function halvePdf(bytes: Uint8Array, minPages = 2): Promise<Uint8Array[]> 
   return splitPdf(bytes, Math.ceil(n / 2))
 }
 
+const RULES_ASK = [
+  'Extraia regras CANDIDATAS (rules) que sejam específicas deste jogo: as que tratam dos elementos da quadra, das peças de jogo, das zonas e dos períodos da partida,',
+  'e os limites de construção do robô que restringem o design (peso, frame perimeter, altura, extensão, BUMPER).',
+  'Não inclua regras gerais de conduta, segurança, evento, inspeção ou elegibilidade que se repetem todo ano.',
+  'Para cada regra: key = ID da regra, texto resumido do manual, porque = por que importa para o nosso robô (curto), penalidade e categoria Gameplay/Robô/Bumper/Outros.',
+  `Em questions, responda estas perguntas da equipe com a citação do manual, copiando a pergunta exatamente como está: ${BURNING_QUESTIONS.join(' | ')}.`,
+  'Inclua só as perguntas cuja resposta está neste trecho; omita as outras.',
+  'Inclua no máximo 3 perguntas extras, só se forem específicas deste jogo.',
+].join(' ')
+
 const SECTIONS: { name: string; schema: z.ZodType<Partial<SeasonExtraction>>; ask: string; kinds: string[] }[] = [
   { name: 'season_overview', schema: SectionA, ask: 'Extraia: nome do jogo (gameName), peças de jogo (gamePieces), zonas do campo (zones), períodos da partida com duração em segundos (periods), ações que pontuam com período e pontos (scoring) e ranking points com requisito e se dependem da aliança (rps).', kinds: ['scoring', 'rp'] },
-  { name: 'season_rules', schema: SectionB, ask: 'Extraia: regras relevantes para estratégia e design (rules: key = ID da regra, texto resumido, por que importa, penalidade, categoria Gameplay/Robô/Bumper/Outros) e perguntas que a equipe deveria se fazer com resposta e citação do manual (questions).', kinds: ['rule', 'question'] },
-  { name: 'season_skills', schema: SectionC, ask: 'Extraia: habilidades possíveis do robô com categoria e KPIs (skills), rotinas autônomas possíveis com descrição e ações (autos) e, para cada ação do jogo, referências históricas de jogos anteriores da FRC (history).', kinds: ['skill', 'auto', 'reference'] },
+  { name: 'season_rules', schema: SectionB, ask: RULES_ASK, kinds: ['rule', 'question'] },
 ]
-
-const DRAFT_KINDS = ['priority', 'prototype', 'archetype']
 
 /** Prompt suffix listing the existing keys of `kinds` (from aiKeys like `rule:G403`), or '' when none. */
 export function existingKeysText(existingKeys: string[], kinds: string[]): string {
@@ -111,11 +119,11 @@ export function existingKeysText(existingKeys: string[], kinds: string[]): strin
     : ''
 }
 
-const DRAFTS_ASK = 'Com base no modelo do jogo abaixo (extraído do manual), proponha rascunhos: lista de prioridades (priorityDraft, bucket em Precisamos/Queremos/Seria bom/Ignorar, com motivo), perguntas de prototipagem (prototypeDraft: subsistema, conceito, pergunta mensurável, fidelidade Análise 2D/Protótipo físico simples/Protótipo físico complexo) e arquétipos de robô (archetypeDraft: nome, habilidades, observações).'
+const SELECTION_ASK = `Abaixo estão regras candidatas extraídas de partes do manual. Escolha as 10 a ${MAX_RULES} que mais mudam o design do robô ou a estratégia de partida deste jogo. Mantenha key, texto, porque, penalidade e categoria de cada regra escolhida; não invente regras novas.`
 
 /**
- * R15: per PDF chunk, three section calls (A, B, C); then one text-only drafts call (D)
- * over the merged result. Progress total = chunks × 3 + 1.
+ * Per PDF chunk, two section calls (overview, rules); the rules of every chunk are candidates for
+ * one text-only selection call (skipped when there are none). Progress total = chunks × 2 + 1.
  */
 export async function extractSeason(
   provider: AiProvider, pdf: Uint8Array, onProgress?: (done: number, total: number) => void, existingKeys: string[] = [],
@@ -155,14 +163,19 @@ export async function extractSeason(
     }
     parts.push(part)
   }
+  // A chunk that can't answer a question must not win over a later chunk that can (merge keeps the first).
+  for (const p of parts) p.questions = p.questions.filter((q) => q.resposta?.trim())
   const merged = mergeExtractions(parts)
-  const { priorityDraft: _p, prototypeDraft: _t, archetypeDraft: _a, ...model } = merged
-  void _p; void _t; void _a
-  const drafts = await provider.generate({
-    system: SEASON_SYSTEM_PROMPT,
-    content: [{ type: 'text', text: `${DRAFTS_ASK}${existingKeysText(existingKeys, DRAFT_KINDS)}\n\n${JSON.stringify(model)}` }],
-    schema: SectionD, schemaName: 'season_drafts', maxTokens: 64000,
-  })
+  if (merged.rules.length) {
+    const candidates = new Set(merged.rules.map((r) => r.key.trim().toUpperCase()))
+    const picked = await provider.generate({
+      system: SEASON_SYSTEM_PROMPT,
+      content: [{ type: 'text', text: `${SELECTION_ASK}${existingKeysText(existingKeys, ['rule'])}\n\n${JSON.stringify(merged.rules)}` }],
+      schema: RuleSelection, schemaName: 'season_rule_selection', maxTokens: 64000,
+    })
+    // Only rules that were candidates (no made-up IDs), at most MAX_RULES.
+    merged.rules = (picked.rules ?? []).filter((r) => candidates.has(r.key.trim().toUpperCase())).slice(0, MAX_RULES)
+  }
   onProgress?.(++done, total)
-  return mergeExtractions([{ ...merged, ...drafts }])
+  return mergeExtractions([merged])
 }

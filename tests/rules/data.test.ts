@@ -6,7 +6,7 @@ import { acceptItem, createItem, createItems, deleteItem, rejectItem, updateItem
 import { archiveSeason, createSeason, reopenSeason } from '../../src/data/seasons'
 import { closeStep, reopenStep, updateStep } from '../../src/data/steps'
 import { addMember } from '../../src/data/members'
-import { STEPS } from '../../src/threedm/template'
+import { BURNING_QUESTIONS, STEPS } from '../../src/threedm/template'
 import type { Item } from '../../src/threedm/types'
 
 const ADMIN = 'Admin@Team1156.org' // mixed case on purpose: `by` must equal the token email exactly
@@ -117,7 +117,7 @@ describe('data layer', () => {
     expect((await history(d)).at(-1)).toMatchObject({ action: 'delete', itemId: h })
   })
 
-  test('createSeason creates 14 step states', async () => {
+  test('createSeason creates 14 step states and the 9 burning questions', async () => {
     const d = db()
     const sid = await createSeason(d, ADMIN, '2027', 2027)
     const season = (await getDoc(doc(d, `seasons/${sid}`))).data()
@@ -126,7 +126,10 @@ describe('data layer', () => {
     expect(steps.size).toBe(14)
     expect(STEPS).toHaveLength(14)
     expect(steps.docs.every((s) => s.data().status === 'nao_iniciado' && s.data().conclusion === '')).toBe(true)
-    expect((await getDocs(collection(d, `seasons/${sid}/history`))).size).toBe(0)
+    const items = await getDocs(collection(d, `seasons/${sid}/items`))
+    expect(items.docs.map((i) => i.data().data.pergunta).sort()).toEqual([...BURNING_QUESTIONS].sort())
+    expect(items.docs.every((i) => i.data().stepId === '1.2' && i.data().kind === 'question' && i.data().origin === 'human')).toBe(true)
+    expect((await getDocs(collection(d, `seasons/${sid}/history`))).size).toBe(9)
   })
 
   test('closeStep records closedBy and conclusion; reopenStep clears them', async () => {
