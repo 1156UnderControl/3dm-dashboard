@@ -43,15 +43,25 @@ export default function ImageField({ label, value, disabled, onSave, onFocus, on
     setError('')
     try { onSave(await compressImage(file)) } catch (e) { setError((e as Error).message) }
   }
+  const input = (
+    <input
+      type="file" accept="image/*" aria-label={label} disabled={disabled}
+      onFocus={onFocus} onBlur={onBlur}
+      onChange={(e) => void pick(e.target.files?.[0])}
+      className="sr-only"
+    />
+  )
   return (
-    <div className="flex items-center gap-2">
-      {value && <img src={value} alt={label} className="h-10 w-10 rounded object-cover" />}
-      <input
-        type="file" accept="image/*" aria-label={label} disabled={disabled}
-        onFocus={onFocus} onBlur={onBlur}
-        onChange={(e) => void pick(e.target.files?.[0])}
-        className="w-40 text-xs"
-      />
+    <div className="flex flex-wrap items-center gap-2">
+      {value && <img src={value} alt={label} className="max-h-40 rounded border object-contain" />}
+      {!disabled && (
+        <label className={value
+          ? 'inline-flex min-h-7 cursor-pointer items-center rounded-md px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-within:outline-2 focus-within:outline-blue-600'
+          : 'flex h-24 w-full cursor-pointer items-center justify-center rounded-md border border-dashed border-slate-300 text-sm text-slate-600 hover:bg-slate-50 focus-within:outline-2 focus-within:outline-blue-600'}>
+          {input}
+          {value ? 'Trocar imagem' : 'Escolher imagem'}
+        </label>
+      )}
       {error && <span role="alert" className="text-xs text-red-600">{error}</span>}
     </div>
   )
