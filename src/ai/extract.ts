@@ -98,6 +98,7 @@ const RULES_ASK = [
   'Não inclua regras gerais de conduta, segurança, evento, inspeção ou elegibilidade que se repetem todo ano.',
   'Para cada regra: key = ID da regra, texto resumido do manual, porque = por que importa para o nosso robô (curto), penalidade e categoria Gameplay/Robô/Bumper/Outros.',
   `Em questions, responda estas perguntas da equipe com a citação do manual, copiando a pergunta exatamente como está: ${BURNING_QUESTIONS.join(' | ')}.`,
+  'Inclua só as perguntas cuja resposta está neste trecho; omita as outras.',
   'Inclua no máximo 3 perguntas extras, só se forem específicas deste jogo.',
 ].join(' ')
 
@@ -162,6 +163,8 @@ export async function extractSeason(
     }
     parts.push(part)
   }
+  // A chunk that can't answer a question must not win over a later chunk that can (merge keeps the first).
+  for (const p of parts) p.questions = p.questions.filter((q) => q.resposta?.trim())
   const merged = mergeExtractions(parts)
   if (merged.rules.length) {
     const candidates = new Set(merged.rules.map((r) => r.key.trim().toUpperCase()))

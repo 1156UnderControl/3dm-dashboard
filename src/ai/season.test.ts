@@ -111,6 +111,23 @@ describe('extractSeason', () => {
     expect(res.priorityDraft).toEqual([]); expect(res.prototypeDraft).toEqual([]); expect(res.archetypeDraft).toEqual([])
   })
 
+  test('a later chunk answers a question the first chunk left blank', async () => {
+    let rulesCalls = 0
+    const provider: AiProvider = {
+      generate: vi.fn(async <T,>(req: AiRequest<T>) => {
+        const out: Record<string, unknown> = {}
+        for (const k of Object.keys((req.schema as unknown as { shape: Record<string, unknown> }).shape)) out[k] = k === 'gameName' ? '' : []
+        if (req.schemaName === 'season_rules') {
+          rulesCalls++
+          out.questions = [{ key: 'altura', pergunta: 'Qual o limite de altura?', resposta: rulesCalls === 1 ? '  ' : '30in', citacao: rulesCalls === 1 ? '' : 'R104' }]
+        }
+        return out as T
+      }) as AiProvider['generate'],
+    }
+    const res = await extractSeason(provider, await makePdf(40))
+    expect(res.questions).toEqual([{ key: 'altura', pergunta: 'Qual o limite de altura?', resposta: '30in', citacao: 'R104' }])
+  })
+
   test('the rules prompt lists the burning questions', async () => {
     const calls: AiRequest<unknown>[] = []
     await extractSeason(echo(calls), await makePdf(2))
