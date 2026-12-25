@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -179,5 +179,13 @@ describe('DecisionMatrix', () => {
     expect(screen.getByRole('heading', { name: 'Notas (1 a 5)' })).toBeInTheDocument()
     const inputs = screen.getAllByLabelText(/ \/ Arq A$/).map((i) => i.getAttribute('aria-label'))
     expect(inputs.indexOf('Simplicity / Arq A')).toBeLessThan(inputs.indexOf('Cost / Arq A'))
+  })
+
+  it('weight sliders save the attribute weight', () => {
+    renderIt(own())
+    const slider = screen.getByRole('slider', { name: 'Peso de Simplicity' })
+    fireEvent.change(slider, { target: { value: '0.3' } })
+    fireEvent.pointerUp(slider)
+    expect(updateItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', expect.objectContaining({ id: 'at1' }), { peso: 0.3 })
   })
 })

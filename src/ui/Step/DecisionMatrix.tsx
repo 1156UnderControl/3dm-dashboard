@@ -9,6 +9,7 @@ import type { Item } from '../../threedm/types'
 import ItemTable, { type ItemTableProps } from './ItemTable'
 import Button from '../common/Button'
 import SimplicityCalculator from './SimplicityCalculator'
+import WeightSliders from './WeightSliders'
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
 type Props = Omit<ItemTableProps, 'kindDef'>
@@ -185,6 +186,7 @@ export default function DecisionMatrix(props: Props) {
       {!readOnly && attrItems.length === 0 && (
         <Button className="mb-4" busy={busy} onClick={() => void seedDefaults()}>Usar atributos padrão</Button>
       )}
+      <WeightSliders attributes={attrItems} readOnly={readOnly} onSave={(it, peso) => void updateItem(db, sid, by, it, { peso })} />
 
       <section className="mb-6">
         <h3 className="mb-2 font-semibold">Notas (1 a 5)</h3>

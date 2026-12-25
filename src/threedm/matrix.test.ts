@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { closeCall, scoreMatrix, type MatrixResult } from './matrix';
+import { closeCall, normalizeWeights, scoreMatrix, type MatrixResult } from './matrix';
 
 const priorities = [
   { id: 'p1', bucket: 'Precisamos' as const },
@@ -77,5 +77,18 @@ describe('closeCall', () => {
   it('ignores rivals more than 5 points behind or with less coverage', () => {
     expect(closeCall({ A3: res(83, 0.88), A1: res(77, 1) }, ['A1', 'A3'])).toBeNull();
     expect(closeCall({ A3: res(83, 0.88), A1: res(79, 0.8) }, ['A1', 'A3'])).toBeNull();
+  });
+});
+
+describe('normalizeWeights', () => {
+  it('scales weights to sum exactly 1, keeping proportions', () => {
+    expect(normalizeWeights([0.2, 0.3])).toEqual([0.4, 0.6]);
+    const out = normalizeWeights([0.2, 0.15, 0.15, 0.1, 0.2, 0.2, 0.15])!;
+    expect(out.reduce((s, x) => s + x, 0)).toBeCloseTo(1, 10);
+    expect(Math.abs(out[0] - 0.2 / 1.15)).toBeLessThanOrEqual(0.01);
+  });
+  it('returns null when there is nothing to scale', () => {
+    expect(normalizeWeights([0, 0])).toBeNull();
+    expect(normalizeWeights([])).toBeNull();
   });
 });

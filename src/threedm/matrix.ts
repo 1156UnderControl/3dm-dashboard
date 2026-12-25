@@ -42,3 +42,19 @@ export function closeCall(result: Record<string, MatrixResult>, archetypes: stri
   const rival = rivals.reduce((best, a) => (result[a].coveragePct > result[best].coveragePct ? a : best), rivals[0]);
   return { top, rival };
 }
+
+/**
+ * Rescales weights so they sum to exactly 1, keeping their proportions (2 decimals; the largest weight
+ * absorbs the rounding). null when the sum is 0.
+ */
+export function normalizeWeights(pesos: number[]): number[] | null {
+  const total = pesos.reduce((s, p) => s + p, 0);
+  if (!(total > 0)) return null;
+  const out = pesos.map((p) => Math.round((p / total) * 100) / 100);
+  const drift = Math.round((1 - out.reduce((s, p) => s + p, 0)) * 100) / 100;
+  if (drift) {
+    const i = out.indexOf(Math.max(...out));
+    out[i] = Math.round((out[i] + drift) * 100) / 100;
+  }
+  return out;
+}
