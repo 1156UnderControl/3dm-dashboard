@@ -109,3 +109,11 @@ Static SPA, Tailwind v4, React 19; no new runtime dependencies (the emblem SVG i
 ## Left to the builder
 
 Exact spacing within the 4/8/12/16/24 scale; the autosize fallback; the ⋯ menu implementation (a small popover with keyboard support); which existing tests need new accessible names.
+
+## PR 2 — Pipeline in rows (decided 2026-12-25, mockup option B)
+
+The pipeline stops being kanban columns. Top: three summary tiles — "Etapas concluídas X de 14" with a progress bar, "Próxima entrega DD/MM · <step id>" (earliest deadline of an unfinished step), "Itens da IA para revisar N". Below: one white grouped block per stage, with the stage name, a progress bar and "X de N" in its header and a collapse toggle (`aria-expanded`); inside, one row per step linking to it: status dot (with hidden status text), "<id> <title>", group name, deadline ("DD/MM", or red "DD/MM · atrasada" when past and not concluded, or "sem prazo"), initials of people on the step now, and a purple "N da IA" badge when AI items await review. Same tokens as PR 1.
+
+## Queued — dynamic pages per competition/person (user idea, 2026-12-25)
+
+The filled spreadsheet has extra tabs the team creates on the fly: one per person for 1.3.2 ("Rafa", "Penna", "Maus", "Victor") and per competition ("1.3.2.1 Classificatórias da BRB"), each imagining the alliance's robots and the ideal robot for that event. The app should let the team create such pages dynamically. To be brainstormed after PR 2.
