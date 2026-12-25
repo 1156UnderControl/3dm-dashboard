@@ -19,7 +19,7 @@ import type { Item, NewItem } from '../../threedm/types'
 import Button from '../common/Button'
 import { buttonClass } from '../common/buttonClass'
 import { PageSkeleton, ProgressBar } from '../common/Loading'
-import { fieldClass } from '../common/fieldClass'
+import { checkboxClass, fieldClass } from '../common/fieldClass'
 
 type Phase = 'idle' | 'reading' | 'preview' | 'writing' | 'done'
 
@@ -164,8 +164,8 @@ export default function SeasonSetup() {
               <ul className="max-h-72 space-y-0.5 overflow-y-auto text-sm">
                 {outline.sections.map((sec, i) => (
                   <li key={i}>
-                    <label className="flex items-baseline gap-2">
-                      <input type="checkbox" checked={checked.has(i)} onChange={() => toggle(i)} />
+                    <label className="flex min-h-8 items-center gap-2">
+                      <input type="checkbox" className={checkboxClass} checked={checked.has(i)} onChange={() => toggle(i)} />
                       <span className="flex-1">{sec.title}</span>
                       <span className="text-xs text-slate-500">págs. {sec.start + 1}–{sec.end}</span>
                     </label>

@@ -23,7 +23,7 @@ function tagEnd(src: string, from: number): number {
   return src.length - 1
 }
 
-/** Raw text controls outside the field system: every <textarea>/<select>, and <input> that is not a checkbox, range, file or fieldClass. */
+/** Raw controls outside the field system: <textarea>/<select>, checkboxes without checkboxClass, other <input>s without fieldClass. */
 function offenders(): string[] {
   const out: string[] = []
   for (const file of files(ROOT)) {
@@ -31,7 +31,9 @@ function offenders(): string[] {
     const src = readFileSync(file, 'utf8')
     for (const m of src.matchAll(/<(input|textarea|select)\b/g)) {
       const tag = src.slice(m.index, tagEnd(src, m.index + m[0].length) + 1)
-      if (m[1] === 'input' && /type="(checkbox|range|file)"|className=\{fieldClass\(/.test(tag)) continue
+      // Checkboxes share one style too (size, brand color, centered with their neighbours).
+      if (m[1] === 'input' && /type="checkbox"/.test(tag) && /className=\{checkboxClass/.test(tag)) continue
+      if (m[1] === 'input' && /type="(range|file)"|className=\{fieldClass\(/.test(tag)) continue
       const line = src.slice(0, m.index).split('\n').length
       out.push(`${relative(ROOT, file)}:${line}`)
     }

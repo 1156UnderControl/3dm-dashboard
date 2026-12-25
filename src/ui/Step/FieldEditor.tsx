@@ -3,7 +3,7 @@ import type { ColumnDef } from '../../threedm/template'
 import type { Item, Member } from '../../threedm/types'
 import ImageField from '../common/ImageField'
 import { SelectField, TextArea } from '../common/fields'
-import { fieldClass, type FieldSize } from '../common/fieldClass'
+import { checkboxClass, fieldClass, type FieldSize } from '../common/fieldClass'
 
 /**
  * Edits one field of an item: text-like fields keep a draft and save on blur when changed;
@@ -42,11 +42,14 @@ export function FieldEditor({ item, col, members, disabled, onSave, onFocus, onB
 
   switch (col.type) {
     case 'bool':
+      // Same height as the text fields beside it, so the box sits on their center line.
       return (
-        <input
-          type="checkbox" aria-label={col.label} disabled={disabled} checked={stored === true} autoFocus={autoFocus} className="h-4 w-4 accent-brand"
-          onFocus={onFocus} onBlur={() => { onBlur(); done() }} onChange={(e) => save(e.target.checked)}
-        />
+        <span className={`inline-flex items-center ${size === 'sm' ? 'min-h-7' : 'min-h-9'}`}>
+          <input
+            type="checkbox" aria-label={col.label} disabled={disabled} checked={stored === true} autoFocus={autoFocus} className={checkboxClass}
+            onFocus={onFocus} onBlur={() => { onBlur(); done() }} onChange={(e) => save(e.target.checked)}
+          />
+        </span>
       )
     case 'enum':
       return (

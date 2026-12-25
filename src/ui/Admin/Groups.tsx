@@ -5,7 +5,7 @@ import { createGroup, deleteGroup, updateGroup } from '../../data/groups'
 import { useGroups, useMembers } from '../../data/hooks'
 import Button from '../common/Button'
 import { Skeleton, SkeletonRegion } from '../common/Loading'
-import { fieldClass } from '../common/fieldClass'
+import { checkboxClass, fieldClass } from '../common/fieldClass'
 
 export default function Groups() {
   const { sid } = useParams()
@@ -55,8 +55,8 @@ export default function Groups() {
             <ul>
               {members.map((m) => (
                 <li key={m.email}>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={g.memberEmails.includes(m.email)} onChange={() => toggle(g.id, g.memberEmails, m.email)} />
+                  <label className="flex min-h-8 items-center gap-2 text-sm">
+                    <input type="checkbox" className={checkboxClass} checked={g.memberEmails.includes(m.email)} onChange={() => toggle(g.id, g.memberEmails, m.email)} />
                     {m.email}
                   </label>
                 </li>

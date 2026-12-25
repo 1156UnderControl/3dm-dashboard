@@ -9,3 +9,6 @@ export function fieldClass({ size = 'md', invalid = false, extra = '' }: { size?
   const width = /(^|\s)w-/.test(extra) ? '' : 'w-full'
   return `${BASE} ${width} ${sizing} ${invalid ? 'border-danger' : 'border-separator'} ${extra}`.trim()
 }
+
+/** Every checkbox: 16px, brand color, never shrinking, so it lines up the same way everywhere. */
+export const checkboxClass = 'h-4 w-4 shrink-0 cursor-pointer rounded accent-brand disabled:cursor-not-allowed'

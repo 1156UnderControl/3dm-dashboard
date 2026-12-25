@@ -11,7 +11,7 @@ import Button from '../common/Button'
 import SimplicityCalculator from './SimplicityCalculator'
 import WeightSliders from './WeightSliders'
 import { SelectField, TextArea } from '../common/fields'
-import { fieldClass } from '../common/fieldClass'
+import { checkboxClass, fieldClass } from '../common/fieldClass'
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
 type Props = Omit<ItemTableProps, 'kindDef'>
@@ -162,14 +162,14 @@ export default function DecisionMatrix(props: Props) {
         <h3 className="mb-2 font-semibold">Cobertura das prioridades</h3>
         <div className="overflow-x-auto rounded border bg-white">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50"><tr><th className={th}>Prioridade</th>{archetypes.map((a) => <th key={a.id} className={th}>{aname(a)}</th>)}</tr></thead>
+            <thead className="bg-slate-50"><tr><th className={th}>Prioridade</th>{archetypes.map((a) => <th key={a.id} className={`${th} text-center`}>{aname(a)}</th>)}</tr></thead>
             <tbody className="divide-y">
               {priorities.map((p) => (
                 <tr key={p.id}>
-                  <td className="px-2 py-1">{pname(p.id)} <span className="text-xs text-slate-500">({String(p.data.bucket)})</span></td>
+                  <td className="px-2 py-2 align-middle">{pname(p.id)} <span className="text-xs text-label-2">({String(p.data.bucket)})</span></td>
                   {archetypes.map((a) => (
-                    <td key={a.id} className="px-2 py-1">
-                      <input type="checkbox" aria-label={`${pname(p.id)} / ${aname(a)}`} disabled={readOnly}
+                    <td key={a.id} className="px-2 py-2 text-center align-middle">
+                      <input type="checkbox" className={checkboxClass} aria-label={`${pname(p.id)} / ${aname(a)}`} disabled={readOnly}
                         checked={coverageItems.some((c) => c.data.archetypeId === a.id && c.data.priorityId === p.id && c.data.atende === true)}
                         onChange={(e) => toggle(a.id, p.id, e.target.checked)} />
                     </td>
