@@ -55,7 +55,8 @@ describe('DecisionMatrix', () => {
     scoreMock.mockReturnValue({ a1: { coveragePct: 0.88, finalPct: 83, missingNeeds: [] }, a2: { coveragePct: 1, finalPct: 79, missingNeeds: [] } })
     closeMock.mockReturnValue({ top: 'a1', rival: 'a2' })
     renderIt(own())
-    expect(screen.getByText('Arq A tem a maior nota (83%), mas Arq B cobre mais prioridades (100% contra 88%) e está só 4 pontos atrás.')).toBeInTheDocument()
+    expect(screen.getByText('Arq A tem a maior nota (83%), mas Arq B cobre mais prioridades (100% contra 88%) e está só 4 pontos atrás.')
+      .closest('[data-tone]')).toHaveAttribute('data-tone', 'warning')
   })
 
   it('shows the rubric line for the current grade', () => {
@@ -75,6 +76,8 @@ describe('DecisionMatrix', () => {
     scoreMock.mockReturnValue({ a1: { coveragePct: 0, finalPct: 0, missingNeeds: ['p1'] }, a2: { coveragePct: 0, finalPct: 0, missingNeeds: [] } })
     renderIt(own())
     expect(screen.getByText(/Precisamos não atendidas/)).toHaveTextContent('Coletar FUEL')
+    // A warning, not an error: amber notice with an icon.
+    expect(screen.getByText(/Precisamos não atendidas/).closest('[data-tone]')).toHaveAttribute('data-tone', 'warning')
   })
 
   it('toggling coverage creates an item, then updates', async () => {

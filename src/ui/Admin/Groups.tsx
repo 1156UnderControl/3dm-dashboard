@@ -5,6 +5,7 @@ import { createGroup, deleteGroup, updateGroup } from '../../data/groups'
 import { useGroups, useMembers } from '../../data/hooks'
 import Button from '../common/Button'
 import { Skeleton, SkeletonRegion } from '../common/Loading'
+import { checkboxClass, fieldClass } from '../common/fieldClass'
 
 export default function Groups() {
   const { sid } = useParams()
@@ -27,7 +28,7 @@ export default function Groups() {
     <section>
       <h2 className="mb-3 text-xl font-semibold">Grupos</h2>
       <form onSubmit={submit} className="mb-4 flex gap-2">
-        <input aria-label="Nome do grupo" placeholder="Nome do grupo" value={name} onChange={(e) => setName(e.target.value)} className="min-h-9 min-w-0 flex-1 rounded-md border px-2" />
+        <input aria-label="Nome do grupo" placeholder="Nome do grupo" value={name} onChange={(e) => setName(e.target.value)} className={fieldClass({ size: 'md', extra: 'min-w-0 flex-1' })} />
         <Button type="submit" variant="primary" disabled={!name.trim()}>Criar grupo</Button>
       </form>
       {loading && (
@@ -54,8 +55,8 @@ export default function Groups() {
             <ul>
               {members.map((m) => (
                 <li key={m.email}>
-                  <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={g.memberEmails.includes(m.email)} onChange={() => toggle(g.id, g.memberEmails, m.email)} />
+                  <label className="flex min-h-8 items-center gap-2 text-sm">
+                    <input type="checkbox" className={checkboxClass} checked={g.memberEmails.includes(m.email)} onChange={() => toggle(g.id, g.memberEmails, m.email)} />
                     {m.email}
                   </label>
                 </li>

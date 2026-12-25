@@ -4,6 +4,8 @@ import { createItem, deleteItem, updateItem } from '../../data/items'
 import { MECHANISM_LIBRARY, simplicityGrade, stackedDof, type DofType, type Mechanism } from '../../threedm/grades'
 import type { Item } from '../../threedm/types'
 import Button from '../common/Button'
+import { SelectField } from '../common/fields'
+import { fieldClass } from '../common/fieldClass'
 
 const TIPO_LABEL: Record<DofType, string> = { 'rot-pos': 'Gira para uma posição', 'rot-cont': 'Gira contínuo', linear: 'Linear' }
 const fmtDof = (n: number) => String(n).replace('.', ',')
@@ -18,7 +20,7 @@ function NameInput({ item, disabled, onSave }: { item: Item; disabled: boolean; 
   const stored = String(item.data.nome ?? '')
   const [draft, setDraft] = useState<string | null>(null)
   return (
-    <input aria-label={`Nome / ${stored}`} disabled={disabled} value={draft ?? stored} className="w-40 rounded border px-1.5 py-1 text-sm"
+    <input aria-label={`Nome / ${stored}`} disabled={disabled} value={draft ?? stored} className={fieldClass({ size: 'md', extra: 'w-40' })}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => { if (draft !== null && draft.trim() !== stored) onSave(draft.trim()); setDraft(null) }} />
   )
@@ -75,21 +77,21 @@ export default function SimplicityCalculator({ sid, by, stepId, archetype, mecha
                     <tr key={it.id}>
                       <td className="px-2 py-1"><NameInput item={it} disabled={readOnly} onSave={(nome) => save(it, { nome })} /></td>
                       <td className="px-2 py-1">
-                        <select aria-label={`Tipo / ${m.nome}`} disabled={readOnly} value={m.tipo} className="rounded border px-1 py-1"
+                        <SelectField aria-label={`Tipo / ${m.nome}`} disabled={readOnly} value={m.tipo} size="md"
                           onChange={(e) => save(it, { tipo: e.target.value })}>
                           {(Object.keys(TIPO_LABEL) as DofType[]).map((t) => <option key={t} value={t}>{TIPO_LABEL[t]}</option>)}
-                        </select>
+                        </SelectField>
                       </td>
                       <td className="px-2 py-1">
-                        <select aria-label={`Montado em / ${m.nome}`} disabled={readOnly} value={m.montadoEm} className="rounded border px-1 py-1"
+                        <SelectField aria-label={`Montado em / ${m.nome}`} disabled={readOnly} value={m.montadoEm} size="md"
                           onChange={(e) => save(it, { montadoEm: e.target.value })}>
                           <option value="">Chassi</option>
                           {mechs.filter((o) => o.id !== m.id).map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
-                        </select>
+                        </SelectField>
                       </td>
                       <td className="px-2 py-1">
                         <input type="number" min={0} step={1} aria-label={`Extras / ${m.nome}`} disabled={readOnly} value={m.extras}
-                          className="w-16 rounded border px-1 py-1"
+                          className={fieldClass({ size: 'sm', extra: 'w-16' })}
                           onChange={(e) => save(it, { extras: Math.max(0, Math.round(Number(e.target.value) || 0)) })} />
                       </td>
                       <td className="px-2 py-1">
@@ -105,9 +107,9 @@ export default function SimplicityCalculator({ sid, by, stepId, archetype, mecha
 
         {!readOnly && (
           <div className="flex flex-wrap items-center gap-2">
-            <select aria-label="Mecanismo da biblioteca" value={pick} onChange={(e) => setPick(e.target.value)} className="min-h-9 rounded-md border px-2 text-sm">
+            <SelectField aria-label="Mecanismo da biblioteca" value={pick} onChange={(e) => setPick(e.target.value)} size="md">
               {MECHANISM_LIBRARY.map((m) => <option key={m.nome} value={m.nome}>{m.nome}</option>)}
-            </select>
+            </SelectField>
             <Button onClick={add}>Adicionar</Button>
           </div>
         )}

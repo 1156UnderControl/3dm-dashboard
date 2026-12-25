@@ -9,7 +9,10 @@ import type { Item } from '../../threedm/types'
 import ItemTable, { type ItemTableProps } from './ItemTable'
 import Button from '../common/Button'
 import SimplicityCalculator from './SimplicityCalculator'
+import Notice from '../common/Notice'
 import WeightSliders from './WeightSliders'
+import { SelectField, TextArea } from '../common/fields'
+import { checkboxClass, fieldClass } from '../common/fieldClass'
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
 type Props = Omit<ItemTableProps, 'kindDef'>
@@ -17,7 +20,7 @@ type Props = Omit<ItemTableProps, 'kindDef'>
 function ScoreInput({ label, value, disabled, onSave }: { label: string; value: number | undefined; disabled: boolean; onSave: (n: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   return (
-    <input type="number" min={1} max={5} step="0.1" aria-label={label} disabled={disabled} className="w-16 rounded border px-1 py-0.5 text-sm"
+    <input type="number" min={1} max={5} step="0.1" aria-label={label} disabled={disabled} className={fieldClass({ size: 'sm', extra: 'w-16 tabular-nums' })}
       value={draft ?? (value === undefined ? '' : String(value))}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
@@ -36,7 +39,7 @@ function ScoreInput({ label, value, disabled, onSave }: { label: string; value: 
 function NumInput({ label, value, disabled, onSave }: { label: string; value: number | undefined; disabled: boolean; onSave: (n: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   return (
-    <input type="number" aria-label={label} disabled={disabled} className="w-16 rounded border px-1 py-0.5 text-xs"
+    <input type="number" aria-label={label} disabled={disabled} className={fieldClass({ size: 'sm', extra: 'w-16 tabular-nums' })}
       value={draft ?? (value === undefined ? '' : String(value))}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
@@ -160,14 +163,14 @@ export default function DecisionMatrix(props: Props) {
         <h3 className="mb-2 font-semibold">Cobertura das prioridades</h3>
         <div className="overflow-x-auto rounded border bg-white">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50"><tr><th className={th}>Prioridade</th>{archetypes.map((a) => <th key={a.id} className={th}>{aname(a)}</th>)}</tr></thead>
+            <thead className="bg-slate-50"><tr><th className={th}>Prioridade</th>{archetypes.map((a) => <th key={a.id} className={`${th} text-center`}>{aname(a)}</th>)}</tr></thead>
             <tbody className="divide-y">
               {priorities.map((p) => (
                 <tr key={p.id}>
-                  <td className="px-2 py-1">{pname(p.id)} <span className="text-xs text-slate-500">({String(p.data.bucket)})</span></td>
+                  <td className="px-2 py-2 align-middle">{pname(p.id)} <span className="text-xs text-label-2">({String(p.data.bucket)})</span></td>
                   {archetypes.map((a) => (
-                    <td key={a.id} className="px-2 py-1">
-                      <input type="checkbox" aria-label={`${pname(p.id)} / ${aname(a)}`} disabled={readOnly}
+                    <td key={a.id} className="px-2 py-2 text-center align-middle">
+                      <input type="checkbox" className={checkboxClass} aria-label={`${pname(p.id)} / ${aname(a)}`} disabled={readOnly}
                         checked={coverageItems.some((c) => c.data.archetypeId === a.id && c.data.priorityId === p.id && c.data.atende === true)}
                         onChange={(e) => toggle(a.id, p.id, e.target.checked)} />
                     </td>
@@ -217,7 +220,7 @@ export default function DecisionMatrix(props: Props) {
                         )
                       })()}
                       {rubric && (
-                        <Button size="sm" variant="plain" className="ml-1 text-blue-700" aria-expanded={open}
+                        <Button size="sm" variant="plain" className="ml-1 text-brand" aria-expanded={open}
                           onClick={() => setRubricOpen(open ? null : at.atributo)}>Gabarito</Button>
                       )}
                     </td>
@@ -260,7 +263,7 @@ export default function DecisionMatrix(props: Props) {
                     })}
                   </tr>,
                   open && rubric && (
-                    <tr key={`${at.atributo}-rubric`} className="bg-blue-50">
+                    <tr key={`${at.atributo}-rubric`} className="bg-brand/5">
                       <td colSpan={archetypes.length + 1} className="px-3 py-2 text-sm">
                         <p className="mb-1 text-slate-700">{rubric.explicacao}</p>
                         <ol className="grid gap-1 sm:grid-cols-5">
@@ -281,15 +284,15 @@ export default function DecisionMatrix(props: Props) {
         {archetypes.map((a) => {
           const missing = result[a.id]?.missingNeeds ?? []
           return missing.length > 0 ? (
-            <p key={a.id} role="alert" className="mt-2 text-sm text-red-600">
-              {aname(a)}: Precisamos não atendidas: {missing.map(pname).join(', ')}
-            </p>
+            <Notice key={a.id} tone="warning" className="mt-2">
+              <strong className="font-semibold">{aname(a)}:</strong> Precisamos não atendidas: {missing.map(pname).join(', ')}
+            </Notice>
           ) : null
         })}
         {close && (
-          <p role="status" className="mt-2 rounded bg-amber-50 p-2 text-sm text-amber-900">
+          <Notice tone="warning" className="mt-2">
             {`${archName(close.top)} tem a maior nota (${result[close.top].finalPct}%), mas ${archName(close.rival)} cobre mais prioridades (${pct(result[close.rival].coveragePct)} contra ${pct(result[close.top].coveragePct)}) e está só ${result[close.top].finalPct - result[close.rival].finalPct} pontos atrás.`}
-          </p>
+          </Notice>
         )}
       </section>
 
@@ -304,12 +307,12 @@ export default function DecisionMatrix(props: Props) {
       <section className="mb-6">
         <h3 className="mb-2 font-semibold">Escolha</h3>
         <div className="flex flex-col gap-2">
-          <select aria-label="Arquétipo escolhido" disabled={readOnly} value={choiceArch} className="rounded border px-2 py-1 text-sm"
+          <SelectField label="Arquétipo escolhido" aria-label="Arquétipo escolhido" disabled={readOnly} value={choiceArch} size="md"
             onChange={(e) => setChosen(e.target.value)}>
             <option value="">—</option>
             {archetypes.map((a) => <option key={a.id} value={a.id}>{aname(a)}</option>)}
-          </select>
-          <textarea aria-label="Justificativa" disabled={readOnly} rows={3} value={choiceJust} className="rounded border px-2 py-1 text-sm"
+          </SelectField>
+          <TextArea label="Justificativa" aria-label="Justificativa" disabled={readOnly} rows={3} value={choiceJust} size="md"
             onChange={(e) => setJust(e.target.value)} />
           {!readOnly && (
             <Button variant="primary" className="self-start" busy={busy}

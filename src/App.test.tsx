@@ -12,8 +12,9 @@ vi.mock('firebase/auth', () => ({
 import App from './App'
 
 describe('App', () => {
-  it('renders the shell header', () => {
+  it('signed out: the login card with the team emblem', () => {
     render(<App />)
-    expect(screen.getByText('3DM · Under Control 1156')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Under Control 1156' })).toHaveAttribute('src', '/emblem.svg')
+    expect(screen.getByRole('button', { name: 'Entrar com Google' })).toBeInTheDocument()
   })
 })

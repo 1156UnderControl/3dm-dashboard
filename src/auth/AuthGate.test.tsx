@@ -8,6 +8,7 @@ vi.mock('../data/hooks', () => ({
   useSeasons: () => ({ data: [], loading: false, error: null }),
   useMembers: () => ({ data: [], loading: false, error: null }),
   useGroups: () => ({ data: [], loading: false, error: null }),
+  useSteps: () => ({ data: [], loading: false, error: null }),
 }))
 
 let authUser: { email: string } | null = null
@@ -51,7 +52,7 @@ describe('AuthGate', () => {
     authUser = { email: 'm@y.com' }
     memberData = { email: 'm@y.com', role: 'member' }
     renderApp()
-    expect(screen.getByText('Pipeline')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Pipeline' })).toBeInTheDocument()
     expect(screen.queryByText('Membros')).not.toBeInTheDocument()
     expect(screen.queryByText('Temporadas')).not.toBeInTheDocument()
   })

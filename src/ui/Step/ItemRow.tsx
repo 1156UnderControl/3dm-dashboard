@@ -5,6 +5,7 @@ import type { Item, Member } from '../../threedm/types'
 import AiBadge from './AiBadge'
 import { FieldEditor } from './FieldEditor'
 import Button from '../common/Button'
+import { fieldClass } from '../common/fieldClass'
 
 export interface RowActions {
   onSave: (item: Item, patch: Record<string, unknown>) => void
@@ -37,7 +38,7 @@ export default function ItemRow({ item, kindDef, members, disabled, presence, se
         const editor = Object.entries(presence).find(([uid, p]) => uid !== selfUid && p.field === field)?.[1]
         return (
           <td key={col.key} className="px-2 py-1 align-top">
-            <FieldEditor item={item} col={col} members={members} disabled={disabled || rejected}
+            <FieldEditor item={item} col={col} members={members} disabled={disabled || rejected} size="sm"
               onSave={(patch) => actions.onSave(item, patch)} onFocus={() => actions.onFocusField(field)} onBlur={actions.onBlurField} />
             {editor && <div className="text-xs text-amber-700">{editor.name} está editando</div>}
           </td>
@@ -55,7 +56,7 @@ export default function ItemRow({ item, kindDef, members, disabled, presence, se
         {!disabled && rejecting && (
           <span className="flex items-center gap-1">
             <input aria-label="Motivo (opcional)" placeholder="Motivo (opcional)" value={reason}
-              onChange={(e) => setReason(e.target.value)} className="h-7 w-32 rounded border px-1.5 text-xs" />
+              onChange={(e) => setReason(e.target.value)} className={fieldClass({ size: 'sm', extra: 'w-32' })} />
             <Button size="sm" variant="destructive" onClick={() => { actions.onReject(item, reason.trim() || undefined); setRejecting(false); setReason('') }}>Rejeitar</Button>
             <Button size="sm" variant="plain" onClick={() => setRejecting(false)}>Cancelar</Button>
           </span>

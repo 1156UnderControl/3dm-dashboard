@@ -8,7 +8,7 @@ vi.mock('../../data/items', () => ({
 }))
 vi.mock('../../data/presence', () => ({ setPresence: vi.fn(() => Promise.resolve()) }))
 
-import { acceptItem, createItem, updateItem } from '../../data/items'
+import { acceptItem, createItem, deleteItem, updateItem } from '../../data/items'
 import { getStep } from '../../threedm/template'
 import type { Item } from '../../threedm/types'
 import { ItemCards } from './ItemCards'
@@ -120,5 +120,17 @@ describe('ItemCards', () => {
   it('no extra bottom add button when every group has its own', () => {
     renderCards([g403])
     expect(screen.getAllByRole('button', { name: '+ Regra' })).toHaveLength(4)
+  })
+
+  it('rare actions live in the ⋯ menu', async () => {
+    const onHistory = vi.fn()
+    renderCards([g403], { onHistory })
+    expect(screen.queryByRole('button', { name: 'Excluir' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Histórico' }))
+    expect(onHistory).toHaveBeenCalledWith(g403)
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Excluir' }))
+    expect(deleteItem).toHaveBeenCalled()
   })
 })

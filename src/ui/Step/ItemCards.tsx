@@ -5,12 +5,14 @@ import { setPresence } from '../../data/presence'
 import type { CardDef, ColumnDef, ItemKindDef } from '../../threedm/template'
 import type { Item } from '../../threedm/types'
 import Button from '../common/Button'
+import OverflowMenu from '../common/OverflowMenu'
 import { Skeleton, SkeletonRegion } from '../common/Loading'
 import AiBadge from './AiBadge'
 import ArchetypeCard from './ArchetypeCard'
 import { FieldEditor } from './FieldEditor'
 import { formatValue, splitTags } from './fieldFormat'
 import type { ItemTableProps } from './ItemTable'
+import { fieldClass } from '../common/fieldClass'
 
 type Mode = 'work' | 'present'
 interface Block { value: string; label: string; items: Item[] }
@@ -60,11 +62,11 @@ export function ItemCards({ sid, stepDef, kindDef, items, readOnly, by, presence
     <div className="mb-6 space-y-4">
       {blocks(kindDef, visible, mode).map((b) => (
         <section key={b.value || '__none'} className="space-y-2">
-          <div className="flex items-center justify-between gap-2 border-b border-violet-900/20 pb-1">
-            <h3 className={`font-semibold uppercase tracking-wide text-violet-900 ${mode === 'present' ? 'text-base' : 'text-sm'}`}>
-              {b.label} · {b.items.length}
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className={`font-semibold text-label ${mode === 'present' ? 'text-lg' : 'text-[15px]'}`}>
+              {b.label}{' '}<span className="font-normal text-label-2">· {b.items.length}</span>
             </h3>
-            {canAdd && <Button size="sm" variant="plain" className="text-blue-700" onClick={() => add(b.value)}>+ {kindDef.label}</Button>}
+            {canAdd && <Button size="sm" variant="plain" className="text-brand" onClick={() => add(b.value)}>+ {kindDef.label}</Button>}
           </div>
           <div className={mode === 'present' ? 'grid gap-3 lg:grid-cols-2' : 'space-y-2'}>
             {b.items.map((item) => (
@@ -149,13 +151,13 @@ function Card({ item, kindDef, mode, readOnly, sid, stepId, by, presence, selfUi
   }
   const value = (c: ColumnDef, v: unknown) => {
     if (card.tags?.includes(c.key)) {
-      return <span className="flex flex-wrap gap-1">{splitTags(v).map((t) => <span key={t} className="rounded bg-violet-50 px-1.5 py-0.5 text-xs text-violet-800">{t}</span>)}</span>
+      return <span className="flex flex-wrap gap-1">{splitTags(v).map((t) => <span key={t} className="rounded bg-fill px-1.5 py-0.5 text-xs text-label">{t}</span>)}</span>
     }
     if (c.type === 'image') return <img src={String(v)} alt={c.label} className="max-h-64 rounded border object-contain" />
     if (c.type === 'link') {
       const url = String(v).trim()
       return /^https?:\/\//i.test(url)
-        ? <a href={url} target="_blank" rel="noreferrer" className="break-all text-blue-700 underline" onClick={(e) => e.stopPropagation()}>{url}</a>
+        ? <a href={url} target="_blank" rel="noreferrer" className="break-all text-brand underline" onClick={(e) => e.stopPropagation()}>{url}</a>
         : text(c, v)
     }
     return text(c, v)
@@ -168,7 +170,7 @@ function Card({ item, kindDef, mode, readOnly, sid, stepId, by, presence, selfUi
 
   return (
     <article data-testid="item-card" data-item={item.id}
-      className={`rounded-lg border bg-white p-3 ${present ? 'text-lg' : 'text-sm'} ${rejected ? 'opacity-60' : ''} ${someoneHere ? 'ring-2 ring-amber-300' : 'border-slate-200'}`}>
+      className={`rounded-card bg-white p-4 shadow-card ${present ? 'text-lg' : 'text-sm'} ${rejected ? 'opacity-60' : ''} ${someoneHere ? 'ring-2 ring-amber-300' : ''}`}>
       <div className="flex flex-wrap items-start gap-2">
         <div className={`min-w-0 flex-1 font-semibold ${card.title === 'regra' ? 'font-mono' : ''} ${present ? 'text-xl' : 'text-base'}`}>
           {field(card.title, (c, v) => value(c, v)) ?? <span className="text-slate-500">Sem {col(card.title).label.toLowerCase()}</span>}
@@ -184,15 +186,19 @@ function Card({ item, kindDef, mode, readOnly, sid, stepId, by, presence, selfUi
                 <Button size="icon" variant="destructive" aria-label="Rejeitar" title="Rejeitar" onClick={() => setRejecting(true)}>✗</Button>
               </>
             )}
-            {!isAi && <Button size="sm" variant="destructive" onClick={() => void deleteItem(db, sid, by, item)}>Excluir</Button>}
           </span>
         )}
-        {mode === 'work' && onHistory && <Button size="sm" variant="plain" onClick={() => onHistory(item)}>Histórico</Button>}
+        {mode === 'work' && (
+          <OverflowMenu items={[
+            ...(onHistory ? [{ label: 'Histórico', onSelect: () => onHistory(item) }] : []),
+            ...(!readOnly && !isAi ? [{ label: 'Excluir', onSelect: () => void deleteItem(db, sid, by, item), destructive: true }] : []),
+          ]} />
+        )}
       </div>
       {rejecting && (
         <div className="mt-2 flex flex-wrap items-center gap-1">
           <input aria-label="Motivo (opcional)" placeholder="Motivo (opcional)" value={reason}
-            onChange={(e) => setReason(e.target.value)} className="h-7 w-48 rounded border px-1.5 text-xs" />
+            onChange={(e) => setReason(e.target.value)} className={fieldClass({ size: 'sm', extra: 'w-48' })} />
           <Button size="sm" variant="destructive" onClick={() => { void rejectItem(db, sid, by, item, reason.trim() || undefined); setRejecting(false); setReason('') }}>Rejeitar</Button>
           <Button size="sm" variant="plain" onClick={() => setRejecting(false)}>Cancelar</Button>
         </div>

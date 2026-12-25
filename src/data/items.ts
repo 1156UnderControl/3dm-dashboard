@@ -1,4 +1,4 @@
-import { doc, writeBatch, type Firestore } from 'firebase/firestore'
+import { doc, getDocs, query, where, writeBatch, type Firestore } from 'firebase/firestore'
 import { nextOrigin } from '../threedm/origin'
 import type { HistoryAction, HistoryEvent, Item, NewItem } from '../threedm/types'
 import { historyCol, itemDoc, itemsCol } from './paths'
@@ -102,4 +102,10 @@ export async function deleteItem(db: Firestore, sid: string, by: string, item: I
     before: scrubImages({ kind: item.kind, data: item.data }), reason,
   }))
   await batch.commit()
+}
+
+/** One-off read of the items of some steps (e.g. 1.1 and 1.2 for the "Copiar prompt" context). */
+export async function loadStepItems(db: Firestore, sid: string, stepIds: string[]): Promise<Item[]> {
+  const snap = await getDocs(query(itemsCol(db, sid), where('stepId', 'in', stepIds)))
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Item)
 }

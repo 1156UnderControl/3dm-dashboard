@@ -47,28 +47,41 @@ function AppSkeleton() {
   )
 }
 
+/** Login and denial: one card centered on the page, with the team emblem. */
+function Welcome({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center p-4">
+      <div className="w-full max-w-sm rounded-card bg-white p-8 text-center shadow-card">
+        <img src="/emblem.svg" alt="Under Control 1156" className="mx-auto mb-4 h-24 w-24 object-contain" />
+        <h1 className="mb-1 text-xl font-bold tracking-tight">3DM · Under Control 1156</h1>
+        {children}
+      </div>
+    </div>
+  )
+}
+
 export default function AuthGate({ children }: { children: ReactNode }) {
   const state = useCurrentMemberState()
   if (state.loading) return <AppSkeleton />
   if (!state.user) {
     return (
-      <div className="mx-auto max-w-sm p-6 text-center">
-        <p className="mb-4">Entre com a conta Google da equipe.</p>
-        <Button variant="primary" onClick={() => void signInWithPopup(auth, new GoogleAuthProvider()).catch(() => {})}>
+      <Welcome>
+        <p className="mb-5 text-label-2">Entre com a conta Google da equipe.</p>
+        <Button variant="primary" className="w-full" onClick={() => void signInWithPopup(auth, new GoogleAuthProvider()).catch(() => {})}>
           Entrar com Google
         </Button>
-      </div>
+      </Welcome>
     )
   }
   if (!state.member) {
     return (
-      <div className="mx-auto max-w-sm p-6 text-center">
-        <p className="mb-4">Sua conta não está liberada. Peça acesso a um admin da 1156.</p>
-        <p className="mb-4 text-xs text-slate-500">
+      <Welcome>
+        <p className="mb-3">Sua conta não está liberada. Peça acesso a um admin da 1156.</p>
+        <p className="mb-5 text-xs text-label-2">
           Conectado como {state.user.email} · projeto {db.app?.options?.projectId ?? '?'}
         </p>
-        <Button onClick={() => void signOut(auth)}>Sair</Button>
-      </div>
+        <Button className="w-full" onClick={() => void signOut(auth)}>Sair</Button>
+      </Welcome>
     )
   }
   return <Ctx.Provider value={state}>{children}</Ctx.Provider>

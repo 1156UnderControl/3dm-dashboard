@@ -19,6 +19,7 @@ import type { Item, NewItem } from '../../threedm/types'
 import Button from '../common/Button'
 import { buttonClass } from '../common/buttonClass'
 import { PageSkeleton, ProgressBar } from '../common/Loading'
+import { checkboxClass, fieldClass } from '../common/fieldClass'
 
 type Phase = 'idle' | 'reading' | 'preview' | 'writing' | 'done'
 
@@ -163,8 +164,8 @@ export default function SeasonSetup() {
               <ul className="max-h-72 space-y-0.5 overflow-y-auto text-sm">
                 {outline.sections.map((sec, i) => (
                   <li key={i}>
-                    <label className="flex items-baseline gap-2">
-                      <input type="checkbox" checked={checked.has(i)} onChange={() => toggle(i)} />
+                    <label className="flex min-h-8 items-center gap-2">
+                      <input type="checkbox" className={checkboxClass} checked={checked.has(i)} onChange={() => toggle(i)} />
                       <span className="flex-1">{sec.title}</span>
                       <span className="text-xs text-slate-500">págs. {sec.start + 1}–{sec.end}</span>
                     </label>
@@ -174,7 +175,7 @@ export default function SeasonSetup() {
             </>
           ) : (
             <label className="block text-sm">O PDF não tem sumário navegável. Páginas a enviar (ex.: 1-45, 60-110):
-              <input className="mt-1 block w-full rounded border px-2 py-1 font-mono" value={ranges} onChange={(e) => setRanges(e.target.value)} />
+              <input className={fieldClass({ size: 'md', extra: 'block w-full font-mono' })} value={ranges} onChange={(e) => setRanges(e.target.value)} />
             </label>
           )}
           <p className="text-sm" data-testid="page-summary">

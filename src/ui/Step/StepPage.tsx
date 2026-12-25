@@ -12,7 +12,7 @@ import HistoryPanel from './HistoryPanel'
 import { ItemTable } from './ItemTable'
 import { ItemCards } from './ItemCards'
 import PriorityBoard from './PriorityBoard'
-import StepHeader from './StepHeader'
+import StepHeader, { StepConclusion } from './StepHeader'
 import StepPresentation from './StepPresentation'
 import Button from '../common/Button'
 import { Skeleton, SkeletonRegion } from '../common/Loading'
@@ -103,15 +103,16 @@ export default function StepPage() {
       <StepHeader sid={sid} stepDef={stepDef} state={stepState} groups={groups} by={by} readOnly={readOnly} isAdmin={member?.role === 'admin'}
         items={items} model={season?.model} onPresent={() => setPresenting(true)} />
       {stepDef.id === '1.2' && <AskManual sid={sid} by={by} readOnly={readOnly} items={items} />}
-      {stepDef.kinds.map((k) => {
+      {stepDef.kinds.map((k, i) => {
         const view = renderKind(stepDef, k, props)
         return view && (
           <div key={k.kind}>
-            <SuggestBar sid={sid} stepDef={stepDef} kindDef={k} items={items} by={by} readOnly={readOnly} />
+            <SuggestBar sid={sid} stepDef={stepDef} kindDef={k} items={items} by={by} readOnly={readOnly} hint={i === 0} />
             {view}
           </div>
         )
       })}
+      <StepConclusion sid={sid} stepDef={stepDef} state={stepState} by={by} readOnly={readOnly} isAdmin={member?.role === 'admin'} />
       <Button aria-expanded={showHistory && !historyItem} onClick={() => { setHistoryItem(null); setShowHistory((v) => !v) }}>
         {showHistory && !historyItem ? 'Ocultar histórico' : 'Histórico da etapa'}
       </Button>

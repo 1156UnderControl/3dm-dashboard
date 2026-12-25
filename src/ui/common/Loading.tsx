@@ -24,8 +24,8 @@ export function ProgressBar({ label, value, max = 1 }: { label: string; value?: 
         {...(pct === undefined ? {} : { 'aria-valuenow': pct })}
         className="relative h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
         {pct === undefined
-          ? <div className="progress-indeterminate absolute inset-y-0 w-1/3 rounded-full bg-blue-600" />
-          : <div className="h-full rounded-full bg-blue-600 transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${Math.max(2, pct)}%` }} />}
+          ? <div className="progress-indeterminate absolute inset-y-0 w-1/3 rounded-full bg-brand" />
+          : <div className="h-full rounded-full bg-brand transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${Math.max(2, pct)}%` }} />}
       </div>
       <p className="flex justify-between gap-2 text-sm text-slate-700" aria-hidden>
         <span>{label}</span>

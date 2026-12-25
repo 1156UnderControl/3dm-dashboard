@@ -24,8 +24,6 @@ export interface StepDef {
   guidance?: string;
   view: StepView;
   kinds: ItemKindDef[];
-  /** What "Copiar prompt" asks Claude for in this step. */
-  prompt?: string;
 }
 
 export const STAGES: { stage: 1 | 2 | 3 | 4 | 5; title: string }[] = [
@@ -48,7 +46,6 @@ export const STEPS: StepDef[] = [
     id: '1.1', stage: 1, title: 'Resumo', view: 'table',
     description: 'Resumo das pontuações do jogo e como atingir os RPs (ranking points).',
     guidance: 'Liste as ações que valem pontos, em qual período da partida ocorrem e quanto valem. Registre também cada RP, seu requisito e se depende da aliança.',
-    prompt: 'Crie, como artefato HTML com SVG, um mapa da quadra visto de cima com as zonas, onde ficam as peças de jogo e onde cada ação pontua, com uma legenda dos pontos por período.',
     kinds: [
       { kind: 'field', label: 'Mapa da quadra', columns: [
         col('image', 'imagem', 'Imagem da quadra (vista de cima)'), t('legenda', 'Legenda')], card: { title: 'legenda' } },
@@ -80,7 +77,6 @@ export const STEPS: StepDef[] = [
     id: '1.3', stage: 1, title: 'Simulador de pontuação', view: 'table',
     description: 'Calculadora de pontuação para simular diferentes partidas.',
     guidance: 'Cole o link da calculadora de pontuação da equipe (por exemplo, a feita com o Claude a partir do "Copiar prompt") e registre os cenários simulados com a pontuação e o que se conclui deles.',
-    prompt: 'Crie, como artefato HTML interativo, uma calculadora de pontuação: parâmetros do robô (coleta por segundo, capacidade, fire rate, tempo de deslocamento), cronograma da partida por período e pontuação total, com a opção de comparar cenários.',
     kinds: [
       { kind: 'calculator', label: 'Calculadora', columns: [
         col('link', 'link', 'Link da calculadora'), lt('observacoes', 'Observações')], card: { title: 'link' } },
@@ -125,7 +121,6 @@ export const STEPS: StepDef[] = [
     id: '1.6', stage: 1, title: 'Autônomos', view: 'table',
     description: 'Possíveis rotinas autônomas; revisitar após a week 1.',
     guidance: 'Descreva cada rotina, suas variações e ações, o tempo que leva e quantos pontos rende sozinha e em conjunto com a aliança.',
-    prompt: 'Desenhe, como artefato HTML com SVG sobre o mapa da quadra, as rotas de cada autônomo listado, com o tempo estimado de cada trecho e os pontos.',
     kinds: [
       { kind: 'auto', label: 'Autônomo', columns: [
         t('nome', 'Nome'), lt('descricao', 'Descrição'), lt('variacoes', 'Variações'), lt('acoes', 'Ações'),

@@ -36,8 +36,8 @@ export default function StepPresentation({ stepDef, state, groupName, children, 
           </div>
           {meta && <p className="text-slate-600">{meta}</p>}
           {stepDef.guidance && (
-            <div className="rounded-lg bg-blue-50 p-4">
-              <div className="mb-1 text-base font-semibold text-blue-900">O que deve conter</div>
+            <div className="rounded-lg bg-brand/5 p-4">
+              <div className="mb-1 text-base font-semibold text-brand">O que deve conter</div>
               <p className="text-slate-800">{stepDef.guidance}</p>
             </div>
           )}

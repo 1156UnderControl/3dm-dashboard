@@ -14,7 +14,7 @@ const STATUS_LABEL: Record<StepStatus, string> = {
 
 const STATUS_STYLE: Record<StepStatus, string> = {
   nao_iniciado: 'bg-slate-100 text-slate-600',
-  em_andamento: 'bg-blue-100 text-blue-800',
+  em_andamento: 'bg-brand/10 text-brand',
   em_revisao: 'bg-amber-100 text-amber-800',
   concluido: 'bg-emerald-100 text-emerald-800',
 }

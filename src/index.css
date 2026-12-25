@@ -1,10 +1,33 @@
 @import 'tailwindcss';
 @config '../tailwind.config.ts';
 
+/* Under Control 1156 tokens: colors from the team emblem, Apple-style neutrals. */
+@theme {
+  --color-brand: #0060A5;
+  --color-brand-hover: #004E87;
+  --color-ink: #1E120D;
+  --color-label: #1d1d1f;
+  --color-label-2: #5f5f64;
+  --color-placeholder: #6e6e73;
+  --color-separator: rgb(60 60 67 / 0.29);
+  --color-fill: #f2f2f7;
+  --color-grouped: #f5f5f7;
+  --color-sidebar: #ececef;
+  --color-danger: #d70015;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.05), 0 0 0 1px rgb(0 0 0 / 0.04);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
 /* Visible keyboard focus everywhere, without a ring on mouse clicks. */
 @layer base {
+  /* Tailwind 4 borders default to currentColor (black lines); a plain `border` is a hairline separator here. */
+  *, ::before, ::after, ::backdrop, ::file-selector-button {
+    border-color: var(--color-separator);
+  }
   :focus-visible {
-    outline: 2px solid var(--color-blue-600);
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
 }
@@ -19,3 +42,10 @@
 @media (prefers-reduced-motion: reduce) {
   .progress-indeterminate { animation: none; left: 0; width: 100%; opacity: 0.5; }
 }
+
+/* Touch screens: text fields reach the 44px target. */
+@media (pointer: coarse) {
+  .field-md { min-height: 44px; }
+}
+/* Long text grows with its content where the browser supports it (fallback in TextArea). */
+.field-grow { field-sizing: content; }
