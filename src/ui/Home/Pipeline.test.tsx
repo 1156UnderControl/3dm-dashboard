@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { STAGES, STEPS } from '../../threedm/template'
@@ -26,37 +27,60 @@ const renderPipeline = (extra: Partial<React.ComponentProps<typeof Pipeline>> = 
 describe('Pipeline', () => {
   it('while loading shows a skeleton, not default statuses', () => {
     renderPipeline({ loading: true })
-    expect(screen.queryAllByTestId('step-card')).toHaveLength(0)
+    expect(screen.queryAllByTestId('step-row')).toHaveLength(0)
     expect(screen.queryByText('Não iniciado')).toBeNull()
     expect(screen.getByRole('status')).toHaveTextContent('Carregando')
   })
 
-  it('renders 5 columns with 7/1/1/2/3 steps', () => {
+  it('one block per stage with 7/1/1/2/3 step rows', () => {
     renderPipeline()
-    const cols = screen.getAllByTestId('stage-column')
-    expect(cols).toHaveLength(5)
-    expect(cols.map((c) => within(c).getAllByTestId('step-card').length)).toEqual([7, 1, 1, 2, 3])
+    const groups = screen.getAllByTestId('stage-group')
+    expect(groups).toHaveLength(5)
+    expect(groups.map((g) => within(g).getAllByTestId('step-row').length)).toEqual([7, 1, 1, 2, 3])
   })
 
-  it('shows AI pending count', () => {
+  it('summary tiles: done, next delivery, AI items', () => {
     renderPipeline()
-    expect(screen.getByText('3 itens IA para revisar')).toBeInTheDocument()
+    expect(screen.getByTestId('tile-done')).toHaveTextContent('1 de 14')
+    expect(screen.getByTestId('tile-next')).toHaveTextContent('01/12 · 2')
+    expect(screen.getByTestId('tile-ai')).toHaveTextContent('3')
+  })
+
+  it('each stage shows its progress', () => {
+    renderPipeline()
+    const stage1 = screen.getAllByTestId('stage-group')[0]
+    expect(within(stage1).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '14')
+    expect(stage1).toHaveTextContent('1 de 7')
+  })
+
+  it('rows: status, group, deadline, people here and AI badge', () => {
+    renderPipeline()
+    const row = (id: string) => screen.getAllByTestId('step-row').find((r) => r.getAttribute('data-step') === id)!
+    expect(row('1.1')).toHaveTextContent('Mecânica')
+    expect(row('1.1')).toHaveTextContent('AS')
+    expect(row('1.2')).toHaveTextContent('Concluído')
+    expect(row('1.2')).toHaveTextContent('3 da IA')
+    expect(row('1.3')).toHaveTextContent('sem prazo')
+    expect(row('1.1')).toHaveAttribute('href', '/s/s1/step/1.1')
+    expect(screen.getByText('2 online')).toBeInTheDocument()
   })
 
   it('marks overdue non-closed steps only', () => {
     renderPipeline()
-    const cards = screen.getAllByTestId('step-card')
-    const byStep = (id: string) => cards.find((c) => c.getAttribute('data-step') === id)!
-    expect(byStep('1.1')).toHaveAttribute('data-overdue')
-    expect(byStep('1.2')).not.toHaveAttribute('data-overdue')
-    expect(byStep('2')).not.toHaveAttribute('data-overdue')
+    const row = (id: string) => screen.getAllByTestId('step-row').find((r) => r.getAttribute('data-step') === id)!
+    expect(row('1.1')).toHaveAttribute('data-overdue')
+    expect(row('1.1')).toHaveTextContent('01/10 · atrasada')
+    expect(row('1.2')).not.toHaveAttribute('data-overdue')
+    expect(row('2')).not.toHaveAttribute('data-overdue')
   })
 
-  it('shows Concluído for closed step and online count', () => {
+  it('a stage block can be collapsed', async () => {
     renderPipeline()
-    const card = screen.getAllByTestId('step-card').find((c) => c.getAttribute('data-step') === '1.2')!
-    expect(within(card).getByText('Concluído')).toBeInTheDocument()
-    expect(screen.getByText('2 online')).toBeInTheDocument()
-    expect(screen.getByText('Mecânica')).toBeInTheDocument()
+    const stage1 = screen.getAllByTestId('stage-group')[0]
+    const toggle = within(stage1).getByRole('button', { name: /Análise do jogo/ })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(within(stage1).queryAllByTestId('step-row')).toHaveLength(0)
   })
 })
