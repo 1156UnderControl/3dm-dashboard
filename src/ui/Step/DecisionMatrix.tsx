@@ -9,6 +9,7 @@ import type { Item } from '../../threedm/types'
 import ItemTable, { type ItemTableProps } from './ItemTable'
 import Button from '../common/Button'
 import SimplicityCalculator from './SimplicityCalculator'
+import Notice from '../common/Notice'
 import WeightSliders from './WeightSliders'
 import { SelectField, TextArea } from '../common/fields'
 import { checkboxClass, fieldClass } from '../common/fieldClass'
@@ -283,15 +284,15 @@ export default function DecisionMatrix(props: Props) {
         {archetypes.map((a) => {
           const missing = result[a.id]?.missingNeeds ?? []
           return missing.length > 0 ? (
-            <p key={a.id} role="alert" className="mt-2 text-sm text-red-600">
-              {aname(a)}: Precisamos não atendidas: {missing.map(pname).join(', ')}
-            </p>
+            <Notice key={a.id} tone="warning" className="mt-2">
+              <strong className="font-semibold">{aname(a)}:</strong> Precisamos não atendidas: {missing.map(pname).join(', ')}
+            </Notice>
           ) : null
         })}
         {close && (
-          <p role="status" className="mt-2 rounded bg-amber-50 p-2 text-sm text-amber-900">
+          <Notice tone="warning" className="mt-2">
             {`${archName(close.top)} tem a maior nota (${result[close.top].finalPct}%), mas ${archName(close.rival)} cobre mais prioridades (${pct(result[close.rival].coveragePct)} contra ${pct(result[close.top].coveragePct)}) e está só ${result[close.top].finalPct - result[close.rival].finalPct} pontos atrás.`}
-          </p>
+          </Notice>
         )}
       </section>
 
