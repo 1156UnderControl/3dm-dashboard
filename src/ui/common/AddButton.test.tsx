@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import AddButton, { addLabel } from './AddButton'
+import AddButton from './AddButton'
+import { addLabel } from './addLabel'
 
 describe('addLabel', () => {
   it('lowercases a Portuguese label', () => expect(addLabel('Análise histórica')).toBe('Adicionar análise histórica'))

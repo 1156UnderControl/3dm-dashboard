@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type DragEvent } from 'react'
 import { db } from '../../firebase'
 import { acceptItem, createItem, deleteItem, rejectItem, updateItem } from '../../data/items'
 import { useItems } from '../../data/hooks'
@@ -7,7 +7,7 @@ import AiBadge from './AiBadge'
 import AddButton from '../common/AddButton'
 import Button from '../common/Button'
 import OverflowMenu from '../common/OverflowMenu'
-import { SelectField, TextArea } from '../common/fields'
+import { TextArea } from '../common/fields'
 import { fieldClass } from '../common/fieldClass'
 
 type Mode = 'work' | 'present'
@@ -20,6 +20,13 @@ const BUCKETS = [
   { key: 'Ignorar', def: 'Decidimos conscientemente não fazer.', stripe: 'border-[#c7c7cc]' },
 ]
 const KEYS = BUCKETS.map((b) => b.key)
+/** Drag payload type, so drops of files or text from elsewhere are ignored. */
+const MIME = 'application/x-3dm-priority'
+/** The card's category, '' for the parking lot (also for values that are not a category). */
+const bucketOf = (item: { data: Record<string, unknown> }) => {
+  const b = String(item.data.bucket ?? '')
+  return KEYS.includes(b) ? b : ''
+}
 const norm = (s: unknown) => String(s ?? '').trim().toLowerCase()
 
 type CardItem = ItemTableProps['items'][number]
@@ -46,70 +53,72 @@ function CardField({ item, field, label, multiline, bold, disabled, onSave }: {
   )
 }
 
-function Card({ item, sid, by, readOnly, mode, onHistory }: {
+function Card({ item, sid, by, readOnly, mode, onHistory, onMove }: {
   item: CardItem; sid: string; by: string; readOnly: boolean; mode: Mode; onHistory?: (item: CardItem) => void
+  onMove: (item: CardItem, bucket: string) => void
 }) {
-  const [target, setTarget] = useState<string | null>(null)
-  const [motivo, setMotivo] = useState('')
+  const ref = useRef<HTMLDivElement>(null)
+  const [dragging, setDragging] = useState(false)
   const pending = item.origin === 'ai' && item.state === 'active'
   const save = (patch: Record<string, unknown>) => void updateItem(db, sid, by, item, patch)
+  const name = String(item.data.item ?? '').trim()
 
   if (mode === 'present') {
     const meta = String(item.data.meta ?? '').trim()
     const why = String(item.data.motivo ?? '').trim()
     return (
       <div data-testid="priority-card" className="rounded-card bg-white p-4 shadow-card">
-        <div className="font-semibold">{String(item.data.item ?? '').trim() || 'Sem nome'}</div>
+        <div className="font-semibold">{name || 'Sem nome'}</div>
         {meta && <div className="mt-1 text-[0.9em]"><span className="text-label-2">Meta: </span>{meta}</div>}
         {why && <div className="mt-1 text-[0.9em] text-label-2">{why}</div>}
       </div>
     )
   }
 
+  const here = bucketOf(item)
+  const moves = readOnly ? [] : [
+    ...(here ? [{ label: 'Mover para o parking lot', onSelect: () => onMove(item, '') }] : []),
+    ...KEYS.filter((k) => k !== here).map((k) => ({ label: `Mover para ${k}`, onSelect: () => onMove(item, k) })),
+  ]
+
   return (
-    <div data-testid="priority-card" className="space-y-1.5 rounded-card bg-white p-3 text-sm shadow-card">
-      <div className="flex items-start gap-1.5">
+    <div ref={ref} data-testid="priority-card" data-item={item.id}
+      className={`space-y-1.5 rounded-card bg-white p-3 text-sm shadow-card transition-opacity ${dragging ? 'opacity-40' : ''}`}>
+      <div className="flex items-center gap-1">
+        {!readOnly && (
+          // Mouse/trackpad drag handle; keyboard and touch use "Mover para…" in the ⋯ menu.
+          <span draggable title={`Arrastar ${name || 'prioridade'}`} aria-hidden="true"
+            className="-ml-1 flex h-7 w-5 shrink-0 cursor-grab items-center justify-center rounded text-label-2 hover:bg-fill active:cursor-grabbing"
+            onDragStart={(e) => {
+              e.dataTransfer.setData(MIME, item.id)
+              e.dataTransfer.effectAllowed = 'move'
+              if (ref.current) e.dataTransfer.setDragImage(ref.current, 16, 16)
+              // Changing the DOM during dragstart makes Chrome cancel the drag: dim the card on the next frame.
+              requestAnimationFrame(() => setDragging(true))
+            }}
+            onDragEnd={() => setDragging(false)}>
+            <svg viewBox="0 0 10 16" className="h-4 w-2.5" fill="currentColor">
+              {[3, 8, 13].flatMap((y) => [<circle key={`a${y}`} cx="2.5" cy={y} r="1.3" />, <circle key={`b${y}`} cx="7.5" cy={y} r="1.3" />])}
+            </svg>
+          </span>
+        )}
         <CardField item={item} field="item" label="Item" bold disabled={readOnly} onSave={save} />
-        {item.origin !== 'human' && <span className="pt-1"><AiBadge citation={item.citation} /></span>}
+        {item.origin !== 'human' && <AiBadge citation={item.citation} />}
+        <OverflowMenu items={[
+          ...moves,
+          ...(onHistory ? [{ label: 'Histórico', onSelect: () => onHistory(item) }] : []),
+          ...(!readOnly && item.origin === 'human' ? [{ label: 'Excluir', onSelect: () => void deleteItem(db, sid, by, item), destructive: true }] : []),
+        ]} />
       </div>
       <CardField item={item} field="meta" label="Meta" disabled={readOnly} onSave={save} />
       <CardField item={item} field="motivo" label="Motivo" multiline disabled={readOnly} onSave={save} />
-      {!readOnly && target !== null && (
-        <div className="space-y-1.5 rounded-control bg-fill p-2">
-          <div className="text-xs text-label-2">Mover para <span className="font-semibold text-label">{target || 'Parking lot'}</span></div>
-          <input aria-label="Motivo (opcional)" placeholder="Motivo (opcional)" value={motivo}
-            onChange={(e) => setMotivo(e.target.value)} className={fieldClass({ size: 'sm' })} />
-          <div className="flex gap-1">
-            <Button size="sm" variant="primary" onClick={() => {
-              void updateItem(db, sid, by, item, { bucket: target }, motivo.trim() || undefined)
-              setTarget(null); setMotivo('')
-            }}>Confirmar</Button>
-            <Button size="sm" variant="plain" onClick={() => { setTarget(null); setMotivo('') }}>Cancelar</Button>
-          </div>
+      {!readOnly && pending && (
+        <div className="flex items-center justify-end gap-1">
+          <span className="mr-auto text-xs text-label-2">Sugestão da IA</span>
+          <Button size="icon" variant="plain" aria-label="Aceitar" title="Aceitar" className="text-green-700 hover:bg-green-50" onClick={() => void acceptItem(db, sid, by, item)}>✓</Button>
+          <Button size="icon" variant="destructive" aria-label="Rejeitar" title="Rejeitar" onClick={() => void rejectItem(db, sid, by, item)}>✗</Button>
         </div>
       )}
-      <div className="flex items-center gap-1 pt-0.5">
-        {!readOnly && target === null && (
-          <SelectField aria-label="Mover para…" value="" size="sm" className="w-auto min-w-0 flex-1"
-            onChange={(e) => setTarget(e.target.value === '__none' ? '' : e.target.value)}>
-            <option value="">Mover para…</option>
-            <option value="__none">Parking lot</option>
-            {KEYS.map((b) => <option key={b} value={b}>{b}</option>)}
-          </SelectField>
-        )}
-        <span className="ml-auto flex items-center gap-1">
-          {!readOnly && pending && (
-            <>
-              <Button size="icon" variant="plain" aria-label="Aceitar" title="Aceitar" className="text-green-700 hover:bg-green-50" onClick={() => void acceptItem(db, sid, by, item)}>✓</Button>
-              <Button size="icon" variant="destructive" aria-label="Rejeitar" title="Rejeitar" onClick={() => void rejectItem(db, sid, by, item)}>✗</Button>
-            </>
-          )}
-          <OverflowMenu items={[
-            ...(onHistory ? [{ label: 'Histórico', onSelect: () => onHistory(item) }] : []),
-            ...(!readOnly && item.origin === 'human' ? [{ label: 'Excluir', onSelect: () => void deleteItem(db, sid, by, item), destructive: true }] : []),
-          ]} />
-        </span>
-      </div>
     </div>
   )
 }
@@ -120,7 +129,7 @@ const Heading = ({ title, n }: { title: string; n: number }) => (
 
 /**
  * Step 2: a parking lot of unclassified priorities on top, then Precisamos, Queremos and Seria bom side by side,
- * and Ignorar below them. Each block adds into itself; cards move with a reason that goes to the history.
+ * and Ignorar below them. Each block adds into itself; cards move by dragging their handle (or from the ⋯ menu).
  */
 export default function PriorityBoard({ sid, stepDef, kindDef, items, readOnly, by, onHistory, mode = 'work' }: ItemTableProps & { mode?: Mode }) {
   const { data: skills } = useItems(sid, '1.4')
@@ -128,10 +137,30 @@ export default function PriorityBoard({ sid, stepDef, kindDef, items, readOnly, 
   const importRef = useRef(false)
   const cards = items.filter((i) => i.kind === kindDef.kind && i.state !== 'rejected').sort((a, b) => a.order - b.order)
   const inBucket = (key: string) => cards.filter((c) => String(c.data.bucket ?? '') === key)
-  const parked = cards.filter((c) => !KEYS.includes(String(c.data.bucket ?? '')))
+  const parked = cards.filter((c) => !bucketOf(c))
+  const [over, setOver] = useState<string | null>(null)
+  const move = (item: CardItem, bucket: string) => { if (bucketOf(item) !== bucket) void updateItem(db, sid, by, item, { bucket }) }
   const editing = mode === 'work' && !readOnly
   const add = (bucket: string) => void createItem(db, sid, by, { stepId: stepDef.id, kind: kindDef.kind, data: { item: '', bucket } })
-  const card = (c: CardItem) => <Card key={c.id} item={c} sid={sid} by={by} readOnly={readOnly} mode={mode} onHistory={onHistory} />
+  const card = (c: CardItem) => <Card key={c.id} item={c} sid={sid} by={by} readOnly={readOnly} mode={mode} onHistory={onHistory} onMove={move} />
+  /** Props that make a block accept a dragged card; `key` is the category ('' = parking lot). */
+  const dropZone = (key: string) => !editing ? {} : {
+    ...(over === key ? { 'data-drop-target': '' } : {}),
+    onDragOver: (e: DragEvent) => {
+      if (!Array.from(e.dataTransfer.types).includes(MIME)) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'move'
+      if (over !== key) setOver(key)
+    },
+    onDragLeave: (e: DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null) },
+    onDrop: (e: DragEvent) => {
+      e.preventDefault()
+      setOver(null)
+      const c = cards.find((x) => x.id === e.dataTransfer.getData(MIME))
+      if (c) move(c, key)
+    },
+  }
+  const dropRing = 'data-[drop-target]:ring-2 data-[drop-target]:ring-brand data-[drop-target]:ring-offset-2 data-[drop-target]:ring-offset-grouped'
 
   const importSkills = async () => {
     if (importRef.current) return
@@ -152,7 +181,8 @@ export default function PriorityBoard({ sid, stepDef, kindDef, items, readOnly, 
   const bucket = (b: typeof BUCKETS[number], wide = false) => {
     const mine = inBucket(b.key)
     return (
-      <section key={b.key} data-testid={`col-${b.key}`} className={`flex flex-col rounded-card border-t-4 bg-[#ebebf0] p-3 ${b.stripe}`}>
+      <section key={b.key} data-testid={`col-${b.key}`} {...dropZone(b.key)}
+        className={`flex flex-col rounded-card border-t-4 bg-[#ebebf0] p-3 transition-shadow ${b.stripe} ${dropRing}`}>
         <Heading title={b.key} n={mine.length} />
         <p className="mb-3 text-xs text-label-2">{b.def}</p>
         <div className={`flex-1 ${wide ? 'grid gap-2 sm:grid-cols-2 lg:grid-cols-3' : 'space-y-2'}`}>
@@ -169,11 +199,11 @@ export default function PriorityBoard({ sid, stepDef, kindDef, items, readOnly, 
         <h3 className="text-[15px] font-semibold text-label">{kindDef.label === 'Prioridade' ? 'Prioridades' : kindDef.label}</h3>
         {editing && <Button size="sm" busy={importing} onClick={() => void importSkills()}>Importar habilidades da 1.4</Button>}
       </div>
-      <section data-testid="col-sem" className="rounded-card bg-white p-4 shadow-card">
+      <section data-testid="col-sem" {...dropZone('')} className={`rounded-card bg-white p-4 shadow-card transition-shadow ${dropRing}`}>
         <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
           <div>
             <Heading title="Parking lot" n={parked.length} />
-            <p className="text-xs text-label-2">Prioridades ainda sem categoria. Mova cada uma para a categoria certa.</p>
+            <p className="text-xs text-label-2">Prioridades ainda sem categoria. Arraste cada uma para a categoria certa.</p>
           </div>
           {editing && <AddButton label={kindDef.label} onClick={() => add('')} />}
         </div>

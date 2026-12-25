@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -33,13 +33,44 @@ const renderBoard = (items: Item[]) =>
 beforeEach(() => { vi.clearAllMocks(); skills.length = 0 })
 
 describe('PriorityBoard', () => {
-  it('moving a card calls updateItem with the new bucket', async () => {
+  it('dragging a card by its handle onto another category moves it there', () => {
     const item = mk({})
     renderBoard([item])
-    await userEvent.selectOptions(screen.getByLabelText('Mover para…'), 'Ignorar')
-    await userEvent.type(screen.getByLabelText('Motivo (opcional)'), 'fora de escopo')
-    await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
-    expect(updateItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', item, { bucket: 'Ignorar' }, 'fora de escopo')
+    const data: Record<string, string> = {}
+    const dataTransfer = {
+      setData: (t: string, v: string) => { data[t] = v }, getData: (t: string) => data[t] ?? '',
+      get types() { return Object.keys(data) }, setDragImage: vi.fn(), effectAllowed: '', dropEffect: '',
+    }
+    fireEvent.dragStart(screen.getByTitle('Arrastar Coletar FUEL'), { dataTransfer })
+    const target = screen.getByTestId('col-Ignorar')
+    fireEvent.dragOver(target, { dataTransfer })
+    expect(target).toHaveAttribute('data-drop-target')
+    fireEvent.drop(target, { dataTransfer })
+    expect(updateItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', item, { bucket: 'Ignorar' })
+    expect(target).not.toHaveAttribute('data-drop-target')
+  })
+
+  it('dropping a card on its own category does nothing', () => {
+    renderBoard([mk({})])
+    const data: Record<string, string> = {}
+    const dataTransfer = { setData: (t: string, v: string) => { data[t] = v }, getData: (t: string) => data[t] ?? '', get types() { return Object.keys(data) }, setDragImage: vi.fn() }
+    fireEvent.dragStart(screen.getByTitle('Arrastar Coletar FUEL'), { dataTransfer })
+    fireEvent.drop(screen.getByTestId('col-Precisamos'), { dataTransfer })
+    expect(updateItem).not.toHaveBeenCalled()
+  })
+
+  it('without dragging, the ⋯ menu moves a card to the other categories', async () => {
+    const item = mk({})
+    renderBoard([item])
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    expect(screen.queryByRole('menuitem', { name: 'Mover para Precisamos' })).toBeNull()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Mover para Queremos' }))
+    expect(updateItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', item, { bucket: 'Queremos' })
+  })
+
+  it('there is no Mover para… select any more', () => {
+    renderBoard([mk({})])
+    expect(screen.queryByRole('combobox')).toBeNull()
   })
 
   it('places cards in columns, unclassified in Sem classificação', () => {
@@ -93,7 +124,8 @@ describe('PriorityBoard', () => {
     expect(onHistory).toHaveBeenCalledWith(human)
     unmount()
     renderBoard([mk({ origin: 'ai' })])
-    expect(screen.queryByRole('button', { name: 'Mais ações' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    expect(screen.queryByRole('menuitem', { name: 'Excluir' })).toBeNull()
   })
 
   it('parking lot comes first, then Precisamos, Queremos, Seria bom, and Ignorar last', () => {
@@ -118,7 +150,7 @@ describe('PriorityBoard', () => {
   it('presentation shows the board without editing controls', () => {
     render(<PriorityBoard sid="s1" stepDef={stepDef} kindDef={kindDef} items={[mk({})]} readOnly={false} by="me@x" presence={{}} mode="present" />)
     expect(screen.queryByRole('button', { name: 'Adicionar prioridade' })).toBeNull()
-    expect(screen.queryByLabelText('Mover para…')).toBeNull()
+    expect(screen.queryByTitle(/^Arrastar/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Mais ações' })).toBeNull()
   })
 
