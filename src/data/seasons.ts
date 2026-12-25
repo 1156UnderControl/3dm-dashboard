@@ -1,6 +1,7 @@
 import { doc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore'
 import { BURNING_QUESTIONS, STEPS } from '../threedm/template'
 import { createItems } from './items'
+import { DEFAULT_ATTRIBUTES } from '../threedm/rubric'
 import { seasonDoc, seasonsCol, stepDoc } from './paths'
 
 export async function createSeason(db: Firestore, by: string, name: string, year: number): Promise<string> {
@@ -11,9 +12,11 @@ export async function createSeason(db: Firestore, by: string, name: string, year
   const batch = writeBatch(db)
   for (const s of STEPS) batch.set(stepDoc(db, ref.id, s.id), { stepId: s.id, status: 'nao_iniciado', conclusion: '' })
   await batch.commit()
-  await createItems(db, ref.id, by, BURNING_QUESTIONS.map((pergunta) => ({
-    stepId: '1.2', kind: 'question', data: { pergunta, resposta: '', citacao: '' },
-  })))
+  // The template's burning questions (1.2) and the default attributes with their weights (4.2).
+  await createItems(db, ref.id, by, [
+    ...BURNING_QUESTIONS.map((pergunta) => ({ stepId: '1.2', kind: 'question', data: { pergunta, resposta: '', citacao: '' } })),
+    ...DEFAULT_ATTRIBUTES.map(([atributo, peso]) => ({ stepId: '4.2', kind: 'attribute', data: { atributo, peso } })),
+  ])
   return ref.id
 }
 
