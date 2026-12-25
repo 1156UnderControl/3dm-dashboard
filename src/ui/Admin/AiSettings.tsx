@@ -6,6 +6,8 @@ import { AiError, aiErrorMessage, aiErrorText, getProviderWithKey } from '../../
 import { DEFAULT_MODELS, MODEL_OPTIONS, setAppConfig, useAppConfig } from '../../data/config'
 import { db } from '../../firebase'
 import Button from '../common/Button'
+import { SelectField } from '../common/fields'
+import { fieldClass } from '../common/fieldClass'
 
 const PROVIDER_LABEL: Record<ProviderId, string> = { anthropic: 'Anthropic', openai: 'OpenAI' }
 const OTHER = '__other__'
@@ -63,24 +65,24 @@ export default function AiSettings() {
         {isAdmin && (
           <div className="flex flex-wrap items-end gap-2">
             <label className="text-sm">Provedor
-              <select className="ml-2 rounded border px-2 py-1" value={p}
+              <SelectField size="md" className="ml-2" value={p}
                 onChange={(e) => { const np = e.target.value as ProviderId; setModel(null); void changeConfig(np, DEFAULT_MODELS[np]) }}>
                 <option value="anthropic">Anthropic</option><option value="openai">OpenAI</option>
-              </select>
+              </SelectField>
             </label>
             <label className="text-sm">Modelo
-              <select className="ml-2 rounded border px-2 py-1" value={custom ? OTHER : config.model}
+              <SelectField size="md" className="ml-2" value={custom ? OTHER : config.model}
                 onChange={(e) => {
                   if (e.target.value === OTHER) { setModel(config.model); return }
                   setModel(null); void changeConfig(p, e.target.value)
                 }}>
                 {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
                 <option value={OTHER}>Outro…</option>
-              </select>
+              </SelectField>
             </label>
             {custom && (
               <label className="text-sm">ID do modelo
-                <input className="ml-2 rounded border px-2 py-1 font-mono" value={model ?? config.model} onChange={(e) => setModel(e.target.value)}
+                <input className={fieldClass({ size: 'md', extra: 'ml-2 font-mono' })} value={model ?? config.model} onChange={(e) => setModel(e.target.value)}
                   onBlur={() => { if (model?.trim() && model.trim() !== config.model) void changeConfig(p, model.trim()) }} />
               </label>
             )}
@@ -96,7 +98,7 @@ export default function AiSettings() {
         <p className="text-sm text-slate-600">A chave fica salva só neste navegador. Use uma chave com limite de gasto baixo.</p>
         {personal && <p className="font-mono text-sm" data-testid="personal-hint">{keyHint(personal)}</p>}
         <div className="flex gap-2">
-          <input type="password" autoComplete="off" aria-label="Chave pessoal" className="flex-1 rounded border px-2 py-1"
+          <input type="password" autoComplete="off" aria-label="Chave pessoal" className={fieldClass({ size: 'md', extra: 'flex-1' })}
             value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={personal ? 'Substituir chave' : 'Colar chave'} />
           <Button variant="primary" disabled={!draft.trim()} onClick={savePersonal}>Salvar</Button>
         </div>
@@ -114,7 +116,7 @@ export default function AiSettings() {
           <p className="text-sm text-slate-600">Todos os membros da 1156 poderão usar a IA com esta chave. Use uma chave com limite de gasto e troque se alguém sair da equipe.</p>
           {team[p] && <p className="font-mono text-sm" data-testid="team-hint">{keyHint(team[p]!)}</p>}
           <div className="flex gap-2">
-            <input type="password" autoComplete="off" aria-label="Chave da equipe" className="flex-1 rounded border px-2 py-1"
+            <input type="password" autoComplete="off" aria-label="Chave da equipe" className={fieldClass({ size: 'md', extra: 'flex-1' })}
               value={teamDraft} onChange={(e) => setTeamDraft(e.target.value)} placeholder={team[p] ? 'Substituir chave da equipe' : 'Colar chave da equipe'} />
             <Button variant="primary" disabled={!teamDraft.trim()}
               onClick={async () => { if (teamDraft.trim()) { await setTeamKey(db, by, p, teamDraft.trim()); setTeamDraft(''); setTeamMsg('Chave da equipe salva.') } }}>Salvar chave da equipe</Button>

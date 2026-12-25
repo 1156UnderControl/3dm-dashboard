@@ -19,6 +19,7 @@ import type { Item, NewItem } from '../../threedm/types'
 import Button from '../common/Button'
 import { buttonClass } from '../common/buttonClass'
 import { PageSkeleton, ProgressBar } from '../common/Loading'
+import { fieldClass } from '../common/fieldClass'
 
 type Phase = 'idle' | 'reading' | 'preview' | 'writing' | 'done'
 
@@ -174,7 +175,7 @@ export default function SeasonSetup() {
             </>
           ) : (
             <label className="block text-sm">O PDF não tem sumário navegável. Páginas a enviar (ex.: 1-45, 60-110):
-              <input className="mt-1 block w-full rounded border px-2 py-1 font-mono" value={ranges} onChange={(e) => setRanges(e.target.value)} />
+              <input className={fieldClass({ size: 'md', extra: 'block w-full font-mono' })} value={ranges} onChange={(e) => setRanges(e.target.value)} />
             </label>
           )}
           <p className="text-sm" data-testid="page-summary">

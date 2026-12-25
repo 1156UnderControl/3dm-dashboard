@@ -13,6 +13,7 @@ import type { ItemKindDef, StepDef } from '../../threedm/template'
 import type { Item } from '../../threedm/types'
 import Button from '../common/Button'
 import { ProgressBar } from '../common/Loading'
+import { fieldClass } from '../common/fieldClass'
 
 const errText = (e: unknown, fallback: string) => (e instanceof AiError ? aiErrorText(e) : fallback)
 
@@ -58,7 +59,7 @@ export function SuggestBar({ sid, stepDef, kindDef, items, by, readOnly }: {
     <div className="mb-2 space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <input aria-label={`Instrução para sugestões de ${kindDef.label}`} placeholder="Instrução (opcional)" value={instruction}
-          disabled={!hasKey || busy} onChange={(e) => setInstruction(e.target.value)} className="min-h-9 rounded-md border px-2 text-sm" />
+          disabled={!hasKey || busy} onChange={(e) => setInstruction(e.target.value)} className={fieldClass({ size: 'md' })} />
         <Button busy={busy} disabled={!hasKey} onClick={() => void run()}>
           {busy ? 'Sugerindo…' : `Sugerir mais (${kindDef.label})`}
         </Button>
@@ -114,7 +115,7 @@ export function AskManual({ sid, by, readOnly, items = [] }: { sid: string; by: 
       <h3 className="mb-2 font-semibold">Pergunte ao manual</h3>
       <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); void ask() }}>
         <input aria-label="Pergunta ao manual" placeholder="Ex.: Posso tocar no HUB durante o autônomo?" value={question}
-          disabled={!hasKey || busy} onChange={(e) => setQuestion(e.target.value)} className="min-h-9 min-w-64 flex-1 rounded-md border px-2 text-sm" />
+          disabled={!hasKey || busy} onChange={(e) => setQuestion(e.target.value)} className={fieldClass({ size: 'md', extra: 'min-w-64 flex-1' })} />
         <Button type="submit" variant="primary" busy={busy} disabled={!hasKey || !question.trim()}>
           {busy ? 'Consultando…' : 'Perguntar'}
         </Button>

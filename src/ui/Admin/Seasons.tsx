@@ -7,6 +7,7 @@ import { useSeasons } from '../../data/hooks'
 import Button from '../common/Button'
 import { buttonClass } from '../common/buttonClass'
 import { SkeletonList } from '../common/Loading'
+import { fieldClass } from '../common/fieldClass'
 
 export default function Seasons() {
   const { data: seasons, loading } = useSeasons()
@@ -25,8 +26,8 @@ export default function Seasons() {
     <section>
       <h2 className="mb-3 text-xl font-semibold">Temporadas</h2>
       <form onSubmit={submit} className="mb-4 flex flex-wrap gap-2">
-        <input aria-label="Nome" placeholder="REBUILT 2026" value={name} onChange={(e) => setName(e.target.value)} className="min-h-9 min-w-0 flex-1 rounded-md border px-2" />
-        <input aria-label="Ano" type="number" value={year} onChange={(e) => setYear(e.target.value)} className="min-h-9 w-24 rounded-md border px-2" />
+        <input aria-label="Nome" placeholder="REBUILT 2026" value={name} onChange={(e) => setName(e.target.value)} className={fieldClass({ size: 'md', extra: 'min-w-0 flex-1' })} />
+        <input aria-label="Ano" type="number" value={year} onChange={(e) => setYear(e.target.value)} className={fieldClass({ size: 'md', extra: 'w-24' })} />
         <Button type="submit" variant="primary" disabled={!name.trim()}>Criar temporada</Button>
       </form>
       {loading ? <SkeletonList rows={2} /> : seasons.length === 0 ? (

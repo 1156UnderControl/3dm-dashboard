@@ -6,6 +6,8 @@ import type { Group, Item, StepState, StepStatus } from '../../threedm/types'
 import type { SeasonExtraction } from '../../ai/seasonSchema'
 import { buildStepPrompt } from '../../ai/stepPrompt'
 import Button from '../common/Button'
+import { SelectField, TextArea } from '../common/fields'
+import { fieldClass } from '../common/fieldClass'
 
 const STATUS_LABEL: Record<StepStatus, string> = {
   nao_iniciado: 'Não iniciado', em_andamento: 'Em andamento', em_revisao: 'Em revisão', concluido: 'Concluído',
@@ -59,20 +61,20 @@ export default function StepHeader({ sid, stepDef, state, groups, by, readOnly, 
       )}
       {manualPrompt !== null && (
         <label className="mt-2 block text-sm">Não foi possível copiar automaticamente. Selecione e copie:
-          <textarea aria-label="Prompt para copiar" readOnly value={manualPrompt} rows={6} className="mt-1 w-full rounded border p-2 font-mono text-xs"
+          <TextArea aria-label="Prompt para copiar" readOnly value={manualPrompt} rows={6} size="sm" className="w-full font-mono"
             onFocus={(e) => e.currentTarget.select()} autoFocus />
         </label>
       )}
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
         <label className="text-sm">Grupo
-          <select disabled={readOnly} value={state?.groupId ?? ''} className="mt-1 w-full rounded border px-2 py-1"
+          <SelectField disabled={readOnly} value={state?.groupId ?? ''} size="md" className="w-full"
             onChange={(e) => patch({ groupId: e.target.value })}>
             <option value="">—</option>
             {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </select>
+          </SelectField>
         </label>
         <label className="text-sm">Prazo
-          <input type="date" disabled={readOnly} value={deadlineDraft ?? state?.deadline ?? ''} className="mt-1 w-full rounded border px-2 py-1"
+          <input type="date" disabled={readOnly} value={deadlineDraft ?? state?.deadline ?? ''} className={fieldClass({ size: 'md', extra: 'w-full' })}
             onChange={(e) => setDeadlineDraft(e.target.value)}
             onBlur={() => {
               if (deadlineDraft !== null && deadlineDraft !== (state?.deadline ?? '')) patch({ deadline: deadlineDraft })
@@ -80,16 +82,16 @@ export default function StepHeader({ sid, stepDef, state, groups, by, readOnly, 
             }} />
         </label>
         <label className="text-sm">Status
-          <select disabled={readOnly || closed} value={status} className="mt-1 w-full rounded border px-2 py-1"
+          <SelectField disabled={readOnly || closed} value={status} size="md" className="w-full"
             onChange={(e) => patch({ status: e.target.value as StepStatus })}>
             {(Object.keys(STATUS_LABEL) as StepStatus[])
               .filter((s) => s !== 'concluido' || closed)
               .map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
-          </select>
+          </SelectField>
         </label>
       </div>
       <label className="mt-3 block text-sm">Conclusão
-        <textarea disabled={readOnly} value={conclusion} rows={3} className="mt-1 w-full rounded border px-2 py-1"
+        <TextArea disabled={readOnly} value={conclusion} rows={3} size="md" className="w-full"
           onChange={(e) => setDraft(e.target.value)}
           onBlur={() => { if (draft !== null && draft !== (state?.conclusion ?? '')) patch({ conclusion: draft }); setDraft(null) }} />
       </label>
@@ -110,7 +112,7 @@ export default function StepHeader({ sid, stepDef, state, groups, by, readOnly, 
               void reopenStep(db, sid, by, stepDef.id, reason.trim()); setReopening(false); setReason('')
             }}>
               <input aria-label="Motivo da reabertura" placeholder="Motivo da reabertura" required value={reason}
-                onChange={(e) => setReason(e.target.value)} className="rounded border px-2 py-1" />
+                onChange={(e) => setReason(e.target.value)} className={fieldClass({ size: 'md' })} />
               <Button type="submit" variant="primary">Confirmar reabertura</Button>
               <Button variant="plain" onClick={() => setReopening(false)}>Cancelar</Button>
             </form>

@@ -13,6 +13,7 @@ import SeasonSetup from './ui/Admin/SeasonSetup'
 import Button from './ui/common/Button'
 import { buttonClass } from './ui/common/buttonClass'
 import { PipelineSkeleton } from './ui/common/Loading'
+import { SelectField } from './ui/common/fields'
 
 function RequireAdmin() {
   const { member } = useCurrentMember()
@@ -33,12 +34,12 @@ function Layout() {
   return (
     <>
       <nav className="flex flex-wrap items-center gap-2 border-b bg-white px-4 py-2">
-        <select
+        <SelectField
           aria-label="Temporada" value={current} onChange={(e) => navigate(`/s/${e.target.value}`)}
-          className="min-h-8 rounded-md border px-2 text-sm"
+          size="md"
         >
           {seasons.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
+        </SelectField>
         <Link to={current ? `/s/${current}` : '/'} aria-current={onPipeline ? 'page' : undefined} className={link}>Pipeline</Link>
         {current && <NavLink to={`/s/${current}/groups`} className={link}>Grupos</NavLink>}
         <NavLink to="/settings/ai" className={link}>IA</NavLink>

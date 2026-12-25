@@ -10,6 +10,8 @@ import ItemTable, { type ItemTableProps } from './ItemTable'
 import Button from '../common/Button'
 import SimplicityCalculator from './SimplicityCalculator'
 import WeightSliders from './WeightSliders'
+import { SelectField, TextArea } from '../common/fields'
+import { fieldClass } from '../common/fieldClass'
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
 type Props = Omit<ItemTableProps, 'kindDef'>
@@ -17,7 +19,7 @@ type Props = Omit<ItemTableProps, 'kindDef'>
 function ScoreInput({ label, value, disabled, onSave }: { label: string; value: number | undefined; disabled: boolean; onSave: (n: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   return (
-    <input type="number" min={1} max={5} step="0.1" aria-label={label} disabled={disabled} className="w-16 rounded border px-1 py-0.5 text-sm"
+    <input type="number" min={1} max={5} step="0.1" aria-label={label} disabled={disabled} className={fieldClass({ size: 'sm', extra: 'w-16' })}
       value={draft ?? (value === undefined ? '' : String(value))}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
@@ -36,7 +38,7 @@ function ScoreInput({ label, value, disabled, onSave }: { label: string; value: 
 function NumInput({ label, value, disabled, onSave }: { label: string; value: number | undefined; disabled: boolean; onSave: (n: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   return (
-    <input type="number" aria-label={label} disabled={disabled} className="w-16 rounded border px-1 py-0.5 text-xs"
+    <input type="number" aria-label={label} disabled={disabled} className={fieldClass({ size: 'sm', extra: 'w-16' })}
       value={draft ?? (value === undefined ? '' : String(value))}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
@@ -304,12 +306,12 @@ export default function DecisionMatrix(props: Props) {
       <section className="mb-6">
         <h3 className="mb-2 font-semibold">Escolha</h3>
         <div className="flex flex-col gap-2">
-          <select aria-label="Arquétipo escolhido" disabled={readOnly} value={choiceArch} className="rounded border px-2 py-1 text-sm"
+          <SelectField aria-label="Arquétipo escolhido" disabled={readOnly} value={choiceArch} size="md"
             onChange={(e) => setChosen(e.target.value)}>
             <option value="">—</option>
             {archetypes.map((a) => <option key={a.id} value={a.id}>{aname(a)}</option>)}
-          </select>
-          <textarea aria-label="Justificativa" disabled={readOnly} rows={3} value={choiceJust} className="rounded border px-2 py-1 text-sm"
+          </SelectField>
+          <TextArea aria-label="Justificativa" disabled={readOnly} rows={3} value={choiceJust} size="md"
             onChange={(e) => setJust(e.target.value)} />
           {!readOnly && (
             <Button variant="primary" className="self-start" busy={busy}

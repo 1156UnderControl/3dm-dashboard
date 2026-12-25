@@ -5,6 +5,8 @@ import { useItems } from '../../data/hooks'
 import type { ItemTableProps } from './ItemTable'
 import AiBadge from './AiBadge'
 import Button from '../common/Button'
+import { SelectField, TextArea } from '../common/fields'
+import { fieldClass } from '../common/fieldClass'
 
 const BUCKETS = ['Precisamos', 'Queremos', 'Seria bom', 'Ignorar']
 const norm = (s: unknown) => String(s ?? '').trim().toLowerCase()
@@ -23,12 +25,11 @@ function CardField({ item, field, label, multiline, disabled, onSave }: {
     if (draft !== null && draft !== storedStr) onSave({ [field]: draft })
     setDraft(null)
   }
-  const cls = 'w-full rounded border border-slate-200 px-1 text-xs disabled:bg-transparent'
   return multiline ? (
-    <textarea aria-label={label} placeholder={label} disabled={disabled} rows={2} value={draft ?? storedStr} className={cls}
+    <TextArea aria-label={label} placeholder={label} disabled={disabled} rows={1} value={draft ?? storedStr} size="sm"
       onChange={(e) => setDraft(e.target.value)} onBlur={commit} />
   ) : (
-    <input aria-label={label} placeholder={label} disabled={disabled} value={draft ?? storedStr} className={cls}
+    <input aria-label={label} placeholder={label} disabled={disabled} value={draft ?? storedStr} className={fieldClass({ size: 'sm' })}
       onChange={(e) => setDraft(e.target.value)} onBlur={commit} />
   )
 }
@@ -57,18 +58,18 @@ function Card({ item, sid, by, readOnly, onHistory }: {
         </span>
       )}
       {!readOnly && target === null && (
-        <select aria-label="Mover para…" value="" className="mt-1 h-7 w-full rounded border text-xs"
+        <SelectField aria-label="Mover para…" value="" size="sm" className="w-full"
           onChange={(e) => setTarget(e.target.value === '__none' ? '' : e.target.value)}>
           <option value="">Mover para…</option>
           <option value="__none">Sem classificação</option>
           {BUCKETS.map((b) => <option key={b} value={b}>{b}</option>)}
-        </select>
+        </SelectField>
       )}
       {!readOnly && target !== null && (
         <div className="mt-1 flex flex-col gap-1">
           <span className="text-xs">Mover para: {target || 'Sem classificação'}</span>
           <input aria-label="Motivo (opcional)" placeholder="Motivo (opcional)" value={motivo}
-            onChange={(e) => setMotivo(e.target.value)} className="h-7 rounded border px-1.5 text-xs" />
+            onChange={(e) => setMotivo(e.target.value)} className={fieldClass({ size: 'sm' })} />
           <span className="flex gap-1">
             <Button size="sm" variant="secondary" onClick={() => {
               void updateItem(db, sid, by, item, { bucket: target }, motivo.trim() || undefined)

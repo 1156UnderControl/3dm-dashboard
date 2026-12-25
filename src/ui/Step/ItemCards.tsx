@@ -11,6 +11,7 @@ import ArchetypeCard from './ArchetypeCard'
 import { FieldEditor } from './FieldEditor'
 import { formatValue, splitTags } from './fieldFormat'
 import type { ItemTableProps } from './ItemTable'
+import { fieldClass } from '../common/fieldClass'
 
 type Mode = 'work' | 'present'
 interface Block { value: string; label: string; items: Item[] }
@@ -192,7 +193,7 @@ function Card({ item, kindDef, mode, readOnly, sid, stepId, by, presence, selfUi
       {rejecting && (
         <div className="mt-2 flex flex-wrap items-center gap-1">
           <input aria-label="Motivo (opcional)" placeholder="Motivo (opcional)" value={reason}
-            onChange={(e) => setReason(e.target.value)} className="h-7 w-48 rounded border px-1.5 text-xs" />
+            onChange={(e) => setReason(e.target.value)} className={fieldClass({ size: 'sm', extra: 'w-48' })} />
           <Button size="sm" variant="destructive" onClick={() => { void rejectItem(db, sid, by, item, reason.trim() || undefined); setRejecting(false); setReason('') }}>Rejeitar</Button>
           <Button size="sm" variant="plain" onClick={() => setRejecting(false)}>Cancelar</Button>
         </div>
