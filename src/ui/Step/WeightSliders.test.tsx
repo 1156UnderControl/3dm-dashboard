@@ -44,4 +44,21 @@ describe('WeightSliders', () => {
     expect(screen.getByRole('slider', { name: 'Peso de Cost' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Ajustar para somar 1' })).toBeNull()
   })
+
+  it('Usar o padrão restores the default weights', async () => {
+    const onSave = vi.fn()
+    render(<WeightSliders attributes={[at('s', 'Simplicity', 0.5), at('c', 'Cost', 0.15), at('x', 'Outro', 0.1)]} readOnly={false} onSave={onSave}
+      defaults={[['Simplicity', 0.2], ['Cost', 0.15]]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Usar o padrão' }))
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ id: 's' }), 0.2)
+  })
+  it('no Usar o padrão button when the weights are already the default', () => {
+    render(<WeightSliders attributes={[at('s', 'Simplicity', 0.2)]} readOnly={false} onSave={vi.fn()} defaults={[['Simplicity', 0.2]]} />)
+    expect(screen.queryByRole('button', { name: 'Usar o padrão' })).toBeNull()
+  })
+  it('a sum other than 1 is not shown as an error', () => {
+    render(<WeightSliders attributes={items} readOnly={false} onSave={vi.fn()} />)
+    expect(screen.getByText('Soma dos pesos: 0,5')).not.toHaveClass('text-amber-700')
+  })
 })

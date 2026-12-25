@@ -10,8 +10,10 @@ const pesoOf = (a: Item) => Number(a.data.peso) || 0
  * One slider per attribute weight (0–1, step 0.05), with each attribute's share of the final score and the sum.
  * A weight is saved when the slider is released, not on every step of the drag.
  */
-export default function WeightSliders({ attributes, readOnly, onSave }: {
+export default function WeightSliders({ attributes, readOnly, onSave, defaults = [] }: {
   attributes: Item[]; readOnly: boolean; onSave: (item: Item, peso: number) => void
+  /** Default weights by attribute name; "Usar o padrão" restores them. */
+  defaults?: [string, number][]
 }) {
   const [drafts, setDrafts] = useState<Record<string, number>>({})
   const value = (a: Item) => drafts[a.id] ?? pesoOf(a)
@@ -27,6 +29,12 @@ export default function WeightSliders({ attributes, readOnly, onSave }: {
     if (!next) return
     setDrafts({})
     attributes.forEach((a, i) => { if (next[i] !== pesoOf(a)) onSave(a, next[i]) })
+  }
+  const defaultOf = (a: Item) => defaults.find(([n]) => n.toLowerCase() === String(a.data.atributo ?? '').trim().toLowerCase())?.[1]
+  const changed = attributes.filter((a) => { const d = defaultOf(a); return d !== undefined && d !== value(a) })
+  const useDefaults = () => {
+    setDrafts({})
+    for (const a of changed) onSave(a, defaultOf(a)!)
   }
   if (!attributes.length) return null
   const off = Math.abs(total - 1) > 0.001
@@ -53,8 +61,10 @@ export default function WeightSliders({ attributes, readOnly, onSave }: {
         })}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-        <span className={off ? 'font-medium text-amber-700' : 'text-slate-600'}>Soma dos pesos: {fmt(total)}</span>
-        {off && !readOnly && <Button size="sm" onClick={normalize}>Ajustar para somar 1</Button>}
+        {/* The final score divides by the sum, so a sum other than 1 is fine; rescaling is optional. */}
+        <span className="text-slate-600">Soma dos pesos: {fmt(total)}</span>
+        {changed.length > 0 && !readOnly && <Button size="sm" onClick={useDefaults}>Usar o padrão</Button>}
+        {off && !readOnly && <Button size="sm" variant="plain" onClick={normalize}>Ajustar para somar 1</Button>}
       </div>
     </section>
   )

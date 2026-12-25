@@ -186,7 +186,8 @@ export default function DecisionMatrix(props: Props) {
       {!readOnly && attrItems.length === 0 && (
         <Button className="mb-4" busy={busy} onClick={() => void seedDefaults()}>Usar atributos padrão</Button>
       )}
-      <WeightSliders attributes={attrItems} readOnly={readOnly} onSave={(it, peso) => void updateItem(db, sid, by, it, { peso })} />
+      <WeightSliders attributes={attrItems} readOnly={readOnly} defaults={DEFAULT_ATTRIBUTES}
+        onSave={(it, peso) => void updateItem(db, sid, by, it, { peso })} />
 
       <section className="mb-6">
         <h3 className="mb-2 font-semibold">Notas (1 a 5)</h3>

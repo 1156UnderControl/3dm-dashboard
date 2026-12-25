@@ -7,6 +7,7 @@ import { archiveSeason, createSeason, reopenSeason } from '../../src/data/season
 import { closeStep, reopenStep, updateStep } from '../../src/data/steps'
 import { addMember } from '../../src/data/members'
 import { BURNING_QUESTIONS, STEPS } from '../../src/threedm/template'
+import { DEFAULT_ATTRIBUTES } from '../../src/threedm/rubric'
 import type { Item } from '../../src/threedm/types'
 
 const ADMIN = 'Admin@Team1156.org' // mixed case on purpose: `by` must equal the token email exactly
@@ -117,7 +118,7 @@ describe('data layer', () => {
     expect((await history(d)).at(-1)).toMatchObject({ action: 'delete', itemId: h })
   })
 
-  test('createSeason creates 14 step states and the 9 burning questions', async () => {
+  test('createSeason creates 14 step states, the 9 burning questions and the 7 default attributes', async () => {
     const d = db()
     const sid = await createSeason(d, ADMIN, '2027', 2027)
     const season = (await getDoc(doc(d, `seasons/${sid}`))).data()
@@ -126,10 +127,14 @@ describe('data layer', () => {
     expect(steps.size).toBe(14)
     expect(STEPS).toHaveLength(14)
     expect(steps.docs.every((s) => s.data().status === 'nao_iniciado' && s.data().conclusion === '')).toBe(true)
-    const items = await getDocs(collection(d, `seasons/${sid}/items`))
-    expect(items.docs.map((i) => i.data().data.pergunta).sort()).toEqual([...BURNING_QUESTIONS].sort())
-    expect(items.docs.every((i) => i.data().stepId === '1.2' && i.data().kind === 'question' && i.data().origin === 'human')).toBe(true)
-    expect((await getDocs(collection(d, `seasons/${sid}/history`))).size).toBe(9)
+    const items = (await getDocs(collection(d, `seasons/${sid}/items`))).docs.map((i) => i.data())
+    const questions = items.filter((i) => i.kind === 'question')
+    expect(questions.map((i) => i.data.pergunta).sort()).toEqual([...BURNING_QUESTIONS].sort())
+    expect(questions.every((i) => i.stepId === '1.2' && i.origin === 'human')).toBe(true)
+    const attrs = items.filter((i) => i.kind === 'attribute')
+    expect(attrs.map((i) => [i.data.atributo, i.data.peso]).sort()).toEqual([...DEFAULT_ATTRIBUTES].sort())
+    expect(attrs.every((i) => i.stepId === '4.2' && i.origin === 'human')).toBe(true)
+    expect((await getDocs(collection(d, `seasons/${sid}/history`))).size).toBe(16)
   })
 
   test('closeStep records closedBy and conclusion; reopenStep clears them', async () => {
