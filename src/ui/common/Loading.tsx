@@ -78,18 +78,29 @@ export function SkeletonRows({ rows = 3, cols }: { rows?: number; cols: number }
   )
 }
 
-/** The five pipeline columns with placeholder cards. */
+/** Pipeline placeholders: the three summary tiles and the stage blocks with their rows. */
 export function PipelineSkeleton() {
   return (
-    <SkeletonRegion className="flex gap-3 overflow-x-auto pb-2">
-      {[3, 2, 2, 2, 3].map((cards, i) => (
-        <div key={i} className="w-64 shrink-0 space-y-2 rounded-lg bg-slate-100 p-2">
-          <Skeleton className="mx-1 mb-3 h-4 w-32 bg-slate-300" />
-          {Array.from({ length: cards }, (_, j) => (
-            <div key={j} className="space-y-2 rounded-md border border-slate-200 bg-white p-3">
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-3 w-1/3" />
-              <Skeleton className="h-5 w-24 rounded-full" />
+    <SkeletonRegion className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="space-y-2 rounded-card bg-white p-4 shadow-card">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-6 w-20" />
+          </div>
+        ))}
+      </div>
+      {[4, 1, 2].map((rows, i) => (
+        <div key={i} className="overflow-hidden rounded-card bg-white shadow-card">
+          <div className="flex items-center justify-between gap-4 border-b border-black/5 bg-[#fbfbfd] px-4 py-3">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-2 w-40 rounded-full" />
+          </div>
+          {Array.from({ length: rows }, (_, j) => (
+            <div key={j} className="flex items-center gap-3 border-t border-black/5 px-4 py-3 first:border-t-0">
+              <Skeleton className="h-2 w-2 rounded-full" />
+              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="ml-auto h-3 w-16" />
             </div>
           ))}
         </div>
