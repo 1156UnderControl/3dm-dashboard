@@ -62,11 +62,11 @@ export function ItemCards({ sid, stepDef, kindDef, items, readOnly, by, presence
     <div className="mb-6 space-y-4">
       {blocks(kindDef, visible, mode).map((b) => (
         <section key={b.value || '__none'} className="space-y-2">
-          <div className="flex items-center justify-between gap-2 border-b border-violet-900/20 pb-1">
-            <h3 className={`font-semibold uppercase tracking-wide text-violet-900 ${mode === 'present' ? 'text-base' : 'text-sm'}`}>
-              {b.label} · {b.items.length}
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className={`font-semibold text-label ${mode === 'present' ? 'text-lg' : 'text-[15px]'}`}>
+              {b.label}{' '}<span className="font-normal text-label-2">· {b.items.length}</span>
             </h3>
-            {canAdd && <Button size="sm" variant="plain" className="text-blue-700" onClick={() => add(b.value)}>+ {kindDef.label}</Button>}
+            {canAdd && <Button size="sm" variant="plain" className="text-brand" onClick={() => add(b.value)}>+ {kindDef.label}</Button>}
           </div>
           <div className={mode === 'present' ? 'grid gap-3 lg:grid-cols-2' : 'space-y-2'}>
             {b.items.map((item) => (
@@ -151,13 +151,13 @@ function Card({ item, kindDef, mode, readOnly, sid, stepId, by, presence, selfUi
   }
   const value = (c: ColumnDef, v: unknown) => {
     if (card.tags?.includes(c.key)) {
-      return <span className="flex flex-wrap gap-1">{splitTags(v).map((t) => <span key={t} className="rounded bg-violet-50 px-1.5 py-0.5 text-xs text-violet-800">{t}</span>)}</span>
+      return <span className="flex flex-wrap gap-1">{splitTags(v).map((t) => <span key={t} className="rounded bg-fill px-1.5 py-0.5 text-xs text-label">{t}</span>)}</span>
     }
     if (c.type === 'image') return <img src={String(v)} alt={c.label} className="max-h-64 rounded border object-contain" />
     if (c.type === 'link') {
       const url = String(v).trim()
       return /^https?:\/\//i.test(url)
-        ? <a href={url} target="_blank" rel="noreferrer" className="break-all text-blue-700 underline" onClick={(e) => e.stopPropagation()}>{url}</a>
+        ? <a href={url} target="_blank" rel="noreferrer" className="break-all text-brand underline" onClick={(e) => e.stopPropagation()}>{url}</a>
         : text(c, v)
     }
     return text(c, v)

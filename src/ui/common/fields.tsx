@@ -47,6 +47,8 @@ export function TextArea({ label, hint, error, size, className = '', rows = 3, o
   useLayoutEffect(fit, [rest.value])
   const ta = (
     <textarea {...rest} ref={ref} id={id} rows={rows} {...aria}
+      // field-sizing: content ignores rows, so keep the minimum height of `rows` lines (+ vertical padding).
+      style={{ minHeight: `calc(${rows} * 1.375em + 0.75rem)`, ...rest.style }}
       onInput={(e) => { fit(); onInput?.(e) }}
       className={fieldClass({ size, invalid: !!error, extra: `field-grow resize-none py-1.5 leading-snug ${className}` })} />
   )

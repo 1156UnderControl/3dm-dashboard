@@ -50,7 +50,7 @@ export default function WeightSliders({ attributes, readOnly, onSave, defaults =
             <div key={a.id} className="grid grid-cols-[minmax(8rem,12rem)_1fr_auto] items-center gap-3 text-sm">
               <span className="truncate">{name}</span>
               <input type="range" min={0} max={1} step={0.05} value={v} disabled={readOnly} aria-label={`Peso de ${name}`}
-                className="w-full accent-blue-600"
+                className="w-full accent-brand"
                 onChange={(e) => setDrafts((d) => ({ ...d, [a.id]: Number(e.target.value) }))}
                 onPointerUp={() => commit(a)} onKeyUp={() => commit(a)} onBlur={() => commit(a)} />
               <span className="w-32 text-right tabular-nums">

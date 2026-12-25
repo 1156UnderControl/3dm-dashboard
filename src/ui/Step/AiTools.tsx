@@ -27,12 +27,14 @@ function useAiGate(sid: string) {
 
 const NoKey = () => (
   <span className="text-sm text-slate-600">
-    IA indisponível: <Link to="/settings/ai" className="text-blue-700 underline">configure uma chave</Link>
+    IA indisponível: <Link to="/settings/ai" className="text-brand underline">configure uma chave</Link>
   </span>
 )
 
-export function SuggestBar({ sid, stepDef, kindDef, items, by, readOnly }: {
+export function SuggestBar({ sid, stepDef, kindDef, items, by, readOnly, hint = true }: {
   sid: string; stepDef: StepDef; kindDef: ItemKindDef; items: Item[]; by: string; readOnly: boolean
+  /** Show "run the season setup first" (only the first bar of a step does, so it appears once). */
+  hint?: boolean
 }) {
   const { season, config, team, hasKey } = useAiGate(sid)
   const [instruction, setInstruction] = useState('')
@@ -40,7 +42,7 @@ export function SuggestBar({ sid, stepDef, kindDef, items, by, readOnly }: {
   const [msg, setMsg] = useState('')
   // The archetype choice is a team discussion: no AI there.
   if (readOnly || season?.status === 'archived' || stepDef.id === '4.2') return null
-  if (!season?.model) return <p className="mb-2 text-sm text-slate-500">Rode a configuração da temporada primeiro</p>
+  if (!season?.model) return hint ? <p className="mb-3 text-sm text-label-2">Rode a configuração da temporada primeiro</p> : null
 
   async function run() {
     if (!season?.model) return
@@ -80,7 +82,7 @@ export function AskManual({ sid, by, readOnly, items = [] }: { sid: string; by: 
   const [saved, setSaved] = useState(false)
   const [saveMsg, setSaveMsg] = useState('')
   if (readOnly || season?.status === 'archived') return null
-  if (!season?.model) return <p className="mb-3 text-sm text-slate-500">Rode a configuração da temporada primeiro</p>
+  if (!season?.model) return null // the step's SuggestBar already says the season needs setting up
 
   async function ask() {
     if (!season?.model || !question.trim()) return

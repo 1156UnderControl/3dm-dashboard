@@ -56,8 +56,8 @@ export default function ImageField({ label, value, disabled, onSave, onFocus, on
       {value && <img src={value} alt={label} className="max-h-40 rounded border object-contain" />}
       {!disabled && (
         <label className={value
-          ? 'inline-flex min-h-7 cursor-pointer items-center rounded-md px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-within:outline-2 focus-within:outline-blue-600'
-          : 'flex h-24 w-full cursor-pointer items-center justify-center rounded-md border border-dashed border-slate-300 text-sm text-slate-600 hover:bg-slate-50 focus-within:outline-2 focus-within:outline-blue-600'}>
+          ? 'inline-flex min-h-7 cursor-pointer items-center rounded-md px-2 text-xs font-medium text-slate-700 hover:bg-slate-100 focus-within:outline-2 focus-within:outline-brand'
+          : 'flex h-24 w-full cursor-pointer items-center justify-center rounded-md border border-dashed border-slate-300 text-sm text-slate-600 hover:bg-slate-50 focus-within:outline-2 focus-within:outline-brand'}>
           {input}
           {value ? 'Trocar imagem' : 'Escolher imagem'}
         </label>

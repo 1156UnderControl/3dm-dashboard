@@ -22,6 +22,10 @@
 
 /* Visible keyboard focus everywhere, without a ring on mouse clicks. */
 @layer base {
+  /* Tailwind 4 borders default to currentColor (black lines); a plain `border` is a hairline separator here. */
+  *, ::before, ::after, ::backdrop, ::file-selector-button {
+    border-color: var(--color-separator);
+  }
   :focus-visible {
     outline: 2px solid var(--color-brand);
     outline-offset: 2px;

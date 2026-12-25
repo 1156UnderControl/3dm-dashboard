@@ -54,6 +54,11 @@ describe('SuggestBar', () => {
     expect(screen.getByRole('button', { name: /Sugerir mais/ })).toBeDisabled()
     expect(screen.getByRole('link', { name: 'configure uma chave' })).toHaveAttribute('href', '/settings/ai')
   })
+  it('only the first bar of a step shows the setup hint', () => {
+    vi.mocked(useSeason).mockReturnValue({ data: { status: 'active' }, loading: false } as never)
+    render(<MemoryRouter><SuggestBar sid="s" stepDef={step} kindDef={step.kinds[1]} items={[]} by="a@x" readOnly={false} hint={false} /></MemoryRouter>)
+    expect(screen.queryByText('Rode a configuração da temporada primeiro')).toBeNull()
+  })
   it('hint when model missing', () => {
     renderBar({ status: 'active' })
     expect(screen.getByText('Rode a configuração da temporada primeiro')).toBeInTheDocument()

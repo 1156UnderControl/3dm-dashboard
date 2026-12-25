@@ -103,11 +103,11 @@ export default function StepPage() {
       <StepHeader sid={sid} stepDef={stepDef} state={stepState} groups={groups} by={by} readOnly={readOnly} isAdmin={member?.role === 'admin'}
         items={items} model={season?.model} onPresent={() => setPresenting(true)} />
       {stepDef.id === '1.2' && <AskManual sid={sid} by={by} readOnly={readOnly} items={items} />}
-      {stepDef.kinds.map((k) => {
+      {stepDef.kinds.map((k, i) => {
         const view = renderKind(stepDef, k, props)
         return view && (
           <div key={k.kind}>
-            <SuggestBar sid={sid} stepDef={stepDef} kindDef={k} items={items} by={by} readOnly={readOnly} />
+            <SuggestBar sid={sid} stepDef={stepDef} kindDef={k} items={items} by={by} readOnly={readOnly} hint={i === 0} />
             {view}
           </div>
         )

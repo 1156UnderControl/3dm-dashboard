@@ -12,7 +12,7 @@ const SIZE: Record<ButtonSize, string> = {
 
 /** One primary action per view; secondary for the rest; destructive only for removing things. */
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-blue-600 text-white hover:bg-blue-700 disabled:hover:bg-blue-600',
+  primary: 'bg-brand text-white hover:bg-brand-hover disabled:hover:bg-brand',
   secondary: 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 disabled:hover:bg-white',
   destructive: 'text-red-700 hover:bg-red-50 disabled:hover:bg-transparent',
   plain: 'text-slate-700 hover:bg-slate-100 disabled:hover:bg-transparent',

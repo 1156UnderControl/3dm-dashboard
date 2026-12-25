@@ -27,6 +27,10 @@ describe('fields', () => {
     expect(fieldClass({ size: 'sm' })).toContain('min-h-7')
     expect(fieldClass()).toContain('min-h-9')
     expect(fieldClass({ invalid: true })).toContain('border-danger')
+    // A given width wins over the default full width (grade inputs, CoG bounds…).
+    expect(fieldClass()).toContain('w-full')
+    expect(fieldClass({ extra: 'w-16' }).split(' ')).not.toContain('w-full')
+    expect(fieldClass({ extra: 'min-w-0 flex-1' }).split(' ')).toContain('w-full')
   })
   it('SelectField renders options and a label', () => {
     render(<SelectField label="Papel"><option value="m">Membro</option><option value="a">Admin</option></SelectField>)

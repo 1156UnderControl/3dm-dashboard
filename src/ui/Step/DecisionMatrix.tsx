@@ -19,7 +19,7 @@ type Props = Omit<ItemTableProps, 'kindDef'>
 function ScoreInput({ label, value, disabled, onSave }: { label: string; value: number | undefined; disabled: boolean; onSave: (n: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   return (
-    <input type="number" min={1} max={5} step="0.1" aria-label={label} disabled={disabled} className={fieldClass({ size: 'sm', extra: 'w-16' })}
+    <input type="number" min={1} max={5} step="0.1" aria-label={label} disabled={disabled} className={fieldClass({ size: 'sm', extra: 'w-16 tabular-nums' })}
       value={draft ?? (value === undefined ? '' : String(value))}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
@@ -38,7 +38,7 @@ function ScoreInput({ label, value, disabled, onSave }: { label: string; value: 
 function NumInput({ label, value, disabled, onSave }: { label: string; value: number | undefined; disabled: boolean; onSave: (n: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null)
   return (
-    <input type="number" aria-label={label} disabled={disabled} className={fieldClass({ size: 'sm', extra: 'w-16' })}
+    <input type="number" aria-label={label} disabled={disabled} className={fieldClass({ size: 'sm', extra: 'w-16 tabular-nums' })}
       value={draft ?? (value === undefined ? '' : String(value))}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
@@ -219,7 +219,7 @@ export default function DecisionMatrix(props: Props) {
                         )
                       })()}
                       {rubric && (
-                        <Button size="sm" variant="plain" className="ml-1 text-blue-700" aria-expanded={open}
+                        <Button size="sm" variant="plain" className="ml-1 text-brand" aria-expanded={open}
                           onClick={() => setRubricOpen(open ? null : at.atributo)}>Gabarito</Button>
                       )}
                     </td>
@@ -262,7 +262,7 @@ export default function DecisionMatrix(props: Props) {
                     })}
                   </tr>,
                   open && rubric && (
-                    <tr key={`${at.atributo}-rubric`} className="bg-blue-50">
+                    <tr key={`${at.atributo}-rubric`} className="bg-brand/5">
                       <td colSpan={archetypes.length + 1} className="px-3 py-2 text-sm">
                         <p className="mb-1 text-slate-700">{rubric.explicacao}</p>
                         <ol className="grid gap-1 sm:grid-cols-5">
@@ -306,12 +306,12 @@ export default function DecisionMatrix(props: Props) {
       <section className="mb-6">
         <h3 className="mb-2 font-semibold">Escolha</h3>
         <div className="flex flex-col gap-2">
-          <SelectField aria-label="Arquétipo escolhido" disabled={readOnly} value={choiceArch} size="md"
+          <SelectField label="Arquétipo escolhido" aria-label="Arquétipo escolhido" disabled={readOnly} value={choiceArch} size="md"
             onChange={(e) => setChosen(e.target.value)}>
             <option value="">—</option>
             {archetypes.map((a) => <option key={a.id} value={a.id}>{aname(a)}</option>)}
           </SelectField>
-          <TextArea aria-label="Justificativa" disabled={readOnly} rows={3} value={choiceJust} size="md"
+          <TextArea label="Justificativa" aria-label="Justificativa" disabled={readOnly} rows={3} value={choiceJust} size="md"
             onChange={(e) => setJust(e.target.value)} />
           {!readOnly && (
             <Button variant="primary" className="self-start" busy={busy}
