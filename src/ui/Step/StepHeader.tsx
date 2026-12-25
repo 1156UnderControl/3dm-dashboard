@@ -5,6 +5,7 @@ import type { StepDef } from '../../threedm/template'
 import type { Group, Item, StepState, StepStatus } from '../../threedm/types'
 import type { SeasonExtraction } from '../../ai/seasonSchema'
 import { buildStepPrompt } from '../../ai/stepPrompt'
+import { loadStepItems } from '../../data/items'
 import Button from '../common/Button'
 import { DateField, SelectField, TextArea, TextField } from '../common/fields'
 
@@ -34,7 +35,9 @@ export default function StepHeader({ sid, stepDef, state, groups, by, readOnly, 
   const closed = status === 'concluido'
   const patch = (p: Partial<StepState>) => void updateStep(db, sid, by, stepDef.id, p)
   const copyPrompt = async () => {
-    const text = buildStepPrompt(stepDef, items, model)
+    // Scoring and RPs (1.1) and key rules and answers (1.2) make the prompt specific to this game.
+    const context = await loadStepItems(db, sid, ['1.1', '1.2']).catch(() => [])
+    const text = buildStepPrompt(stepDef, items, model, context)
     try {
       await navigator.clipboard.writeText(text)
       setManualPrompt(null); setCopied(true)

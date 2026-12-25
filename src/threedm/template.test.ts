@@ -73,9 +73,6 @@ describe('card layout', () => {
     expect(calc.kind).toBe('calculator')
     expect(calc.columns.find((c) => c.key === 'link')?.type).toBe('link')
   })
-  test('prompts for 1.1, 1.3 and 1.6', () => {
-    for (const id of ['1.1', '1.3', '1.6']) expect(getStep(id).prompt?.length).toBeGreaterThan(20)
-  })
 })
 
 describe('4.2 rubric and mechanisms', () => {

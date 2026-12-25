@@ -4,6 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../firebase', () => ({ auth: {}, db: { fake: true }, rtdb: {} }))
 vi.mock('../../data/steps', () => ({ updateStep: vi.fn(), closeStep: vi.fn(), reopenStep: vi.fn() }))
+const loadStepItems = vi.hoisted(() => vi.fn(async () => [{
+  id: 'r1', stepId: '1.2', kind: 'rule', data: { regra: 'G403', porque: 'Não pode interagir no auto', penalidade: 'MAJOR FOUL' },
+  origin: 'human', state: 'active', order: 1, createdBy: 'a', updatedBy: 'a', updatedAt: 1,
+}]))
+vi.mock('../../data/items', () => ({ loadStepItems }))
 
 import { reopenStep, updateStep } from '../../data/steps'
 import { getStep } from '../../threedm/template'
@@ -79,7 +84,11 @@ describe('StepHeader', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     render1({})
     await userEvent.click(screen.getByRole('button', { name: 'Copiar prompt' }))
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalled())
     expect(writeText.mock.calls[0][0]).toContain('Etapa 1.2')
+    // The key rules of 1.2 (and the scoring of 1.1) are loaded for the prompt.
+    expect(loadStepItems).toHaveBeenCalledWith({ fake: true }, 's1', ['1.1', '1.2'])
+    expect(writeText.mock.calls[0][0]).toContain('G403 (MAJOR FOUL): Não pode interagir no auto')
     expect(await screen.findByText('Prompt copiado')).toBeInTheDocument()
   })
 
