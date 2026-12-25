@@ -12,7 +12,7 @@ import HistoryPanel from './HistoryPanel'
 import { ItemTable } from './ItemTable'
 import { ItemCards } from './ItemCards'
 import PriorityBoard from './PriorityBoard'
-import StepHeader from './StepHeader'
+import StepHeader, { StepConclusion } from './StepHeader'
 import StepPresentation from './StepPresentation'
 import Button from '../common/Button'
 import { Skeleton, SkeletonRegion } from '../common/Loading'
@@ -112,6 +112,7 @@ export default function StepPage() {
           </div>
         )
       })}
+      <StepConclusion sid={sid} stepDef={stepDef} state={stepState} by={by} readOnly={readOnly} isAdmin={member?.role === 'admin'} />
       <Button aria-expanded={showHistory && !historyItem} onClick={() => { setHistoryItem(null); setShowHistory((v) => !v) }}>
         {showHistory && !historyItem ? 'Ocultar histórico' : 'Histórico da etapa'}
       </Button>

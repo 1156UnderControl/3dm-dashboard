@@ -5,6 +5,7 @@ import { setPresence } from '../../data/presence'
 import type { CardDef, ColumnDef, ItemKindDef } from '../../threedm/template'
 import type { Item } from '../../threedm/types'
 import Button from '../common/Button'
+import OverflowMenu from '../common/OverflowMenu'
 import { Skeleton, SkeletonRegion } from '../common/Loading'
 import AiBadge from './AiBadge'
 import ArchetypeCard from './ArchetypeCard'
@@ -169,7 +170,7 @@ function Card({ item, kindDef, mode, readOnly, sid, stepId, by, presence, selfUi
 
   return (
     <article data-testid="item-card" data-item={item.id}
-      className={`rounded-lg border bg-white p-3 ${present ? 'text-lg' : 'text-sm'} ${rejected ? 'opacity-60' : ''} ${someoneHere ? 'ring-2 ring-amber-300' : 'border-slate-200'}`}>
+      className={`rounded-card bg-white p-4 shadow-card ${present ? 'text-lg' : 'text-sm'} ${rejected ? 'opacity-60' : ''} ${someoneHere ? 'ring-2 ring-amber-300' : ''}`}>
       <div className="flex flex-wrap items-start gap-2">
         <div className={`min-w-0 flex-1 font-semibold ${card.title === 'regra' ? 'font-mono' : ''} ${present ? 'text-xl' : 'text-base'}`}>
           {field(card.title, (c, v) => value(c, v)) ?? <span className="text-slate-500">Sem {col(card.title).label.toLowerCase()}</span>}
@@ -185,10 +186,14 @@ function Card({ item, kindDef, mode, readOnly, sid, stepId, by, presence, selfUi
                 <Button size="icon" variant="destructive" aria-label="Rejeitar" title="Rejeitar" onClick={() => setRejecting(true)}>✗</Button>
               </>
             )}
-            {!isAi && <Button size="sm" variant="destructive" onClick={() => void deleteItem(db, sid, by, item)}>Excluir</Button>}
           </span>
         )}
-        {mode === 'work' && onHistory && <Button size="sm" variant="plain" onClick={() => onHistory(item)}>Histórico</Button>}
+        {mode === 'work' && (
+          <OverflowMenu items={[
+            ...(onHistory ? [{ label: 'Histórico', onSelect: () => onHistory(item) }] : []),
+            ...(!readOnly && !isAi ? [{ label: 'Excluir', onSelect: () => void deleteItem(db, sid, by, item), destructive: true }] : []),
+          ]} />
+        )}
       </div>
       {rejecting && (
         <div className="mt-2 flex flex-wrap items-center gap-1">

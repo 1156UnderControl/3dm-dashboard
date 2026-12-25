@@ -8,10 +8,15 @@ vi.mock('../../data/steps', () => ({ updateStep: vi.fn(), closeStep: vi.fn(), re
 import { reopenStep, updateStep } from '../../data/steps'
 import { getStep } from '../../threedm/template'
 import type { StepState } from '../../threedm/types'
-import StepHeader from './StepHeader'
+import StepHeader, { StepConclusion } from './StepHeader'
 
-const render1 = (state: Partial<StepState>, isAdmin = true) =>
-  render(<StepHeader sid="s1" stepDef={getStep('1.2')} state={{ stepId: '1.2', status: 'em_andamento', conclusion: '', ...state }} groups={[]} by="me@x" readOnly={false} isAdmin={isAdmin} items={[]} onPresent={() => {}} />)
+const render1 = (state: Partial<StepState>, isAdmin = true, readOnly = false) => {
+  const st = { stepId: '1.2', status: 'em_andamento' as const, conclusion: '', ...state }
+  return render(<>
+    <StepHeader sid="s1" stepDef={getStep('1.2')} state={st} groups={[]} by="me@x" readOnly={readOnly} isAdmin={isAdmin} items={[]} onPresent={() => {}} />
+    <StepConclusion sid="s1" stepDef={getStep('1.2')} state={st} by="me@x" readOnly={readOnly} isAdmin={isAdmin} />
+  </>)
+}
 
 beforeEach(() => vi.clearAllMocks())
 
@@ -90,5 +95,22 @@ describe('StepHeader', () => {
     render(<StepHeader sid="s1" stepDef={getStep('1.2')} groups={[]} by="me@x" readOnly={false} items={[]} onPresent={onPresent} />)
     await userEvent.click(screen.getByRole('button', { name: 'Apresentar' }))
     expect(onPresent).toHaveBeenCalledTimes(1)
+  })
+
+  it('toolbar chips respect role and archive', () => {
+    const { unmount } = render1({}, true, true)
+    for (const name of ['Grupo', 'Prazo', 'Status']) expect(screen.getByLabelText(name)).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Concluir etapa' })).toBeNull()
+    unmount()
+    render1({}, false)
+    expect(screen.getByLabelText('Grupo')).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Concluir etapa' })).toBeNull()
+  })
+
+  it('title is large with the id, and the conclusion comes after the header', () => {
+    render1({})
+    expect(screen.getByRole('heading', { level: 1, name: '1.2 Decomposição do jogo' })).toBeInTheDocument()
+    const order = [screen.getByLabelText('Status'), screen.getByLabelText('Conclusão')]
+    expect(order[0].compareDocumentPosition(order[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 })
