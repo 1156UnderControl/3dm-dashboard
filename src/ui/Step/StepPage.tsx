@@ -31,7 +31,7 @@ function renderKind(stepDef: StepDef, kindDef: ItemKindDef, p: ViewProps): React
   }
   switch (stepDef.view) {
     case 'priority-board':
-      return kindDef.kind === 'priority' ? <PriorityBoard key={kindDef.kind} {...tableProps} kindDef={kindDef} /> : (
+      return kindDef.kind === 'priority' ? <PriorityBoard key={kindDef.kind} {...tableProps} kindDef={kindDef} mode={p.mode} /> : (
         <ItemCards key={kindDef.kind} {...tableProps} kindDef={kindDef} mode={p.mode} />
       )
     case 'decision-matrix':

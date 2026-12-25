@@ -59,10 +59,10 @@ describe('ItemCards', () => {
     expect(screen.queryByRole('textbox', { name: 'Por que é importante?' })).toBeNull()
   })
 
-  it('+ adds to that block', async () => {
+  it('Adicionar adds to that block', async () => {
     renderCards([g403])
     const bumper = screen.getByRole('heading', { name: 'BUMPER · 0' }).closest('section')!
-    await userEvent.click(within(bumper).getByRole('button', { name: '+ Regra' }))
+    await userEvent.click(within(bumper).getByRole('button', { name: 'Adicionar regra' }))
     expect(createItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', { stepId: '1.2', kind: 'rule', data: { categoria: 'Bumper' } })
   })
 
@@ -82,7 +82,7 @@ describe('ItemCards', () => {
     renderCards([g403], { readOnly: true })
     await userEvent.click(screen.getByText('Não pode…'))
     expect(screen.queryByRole('textbox')).toBeNull()
-    for (const name of ['+ Regra', 'Aceitar', 'Excluir']) expect(screen.queryByRole('button', { name })).toBeNull()
+    for (const name of ['Adicionar regra', 'Aceitar', 'Excluir']) expect(screen.queryByRole('button', { name })).toBeNull()
   })
 
   it('skill KPIs render as tags', () => {
@@ -119,7 +119,7 @@ describe('ItemCards', () => {
 
   it('no extra bottom add button when every group has its own', () => {
     renderCards([g403])
-    expect(screen.getAllByRole('button', { name: '+ Regra' })).toHaveLength(4)
+    expect(screen.getAllByRole('button', { name: 'Adicionar regra' })).toHaveLength(4)
   })
 
   it('rare actions live in the ⋯ menu', async () => {

@@ -22,6 +22,8 @@ export interface StepDef {
   title: string;
   description: string;
   guidance?: string;
+  /** Bad and good examples shown as a list under the guidance. */
+  examples?: { ruim: string; bom: string }[];
   view: StepView;
   kinds: ItemKindDef[];
 }
@@ -131,7 +133,7 @@ export const STEPS: StepDef[] = [
   {
     id: '2', stage: 2, title: 'Lista de prioridades', view: 'priority-board',
     description: 'Uma lista que define estrategicamente as prioridades de design da equipe.',
-    guidance: 'Precisamos: sem isso o robô é inútil ou não joga o jogo. Queremos: aumenta muito a nossa chance de sucesso e deve ser buscado. Seria bom: traz vantagem, mas só entra se sobrar tempo e recurso. Ignorar: decidimos conscientemente não fazer.',
+    guidance: 'Comece pelo parking lot: importe as habilidades da 1.4 ou adicione prioridades. Depois classifique cada uma em Precisamos, Queremos, Seria bom ou Ignorar, com uma meta mensurável e o motivo.',
     kinds: [
       { kind: 'priority', label: 'Prioridade', columns: [
         t('item', 'Item'), en('bucket', 'Categoria', ['Precisamos', 'Queremos', 'Seria bom', 'Ignorar']),
@@ -142,7 +144,12 @@ export const STEPS: StepDef[] = [
   {
     id: '3', stage: 3, title: 'Prototipagem de conceitos', view: 'table',
     description: 'Uma lista de quais conceitos precisam ser prototipados e qual a fidelidade necessária.',
-    guidance: 'O objetivo desta aba não é listar "coisas para construir", mas sim "perguntas para responder". Ruim: "Ver se chuta longe". Bom: "Qual a compressão ideal (em mm) para a nota de precisão desejada?".',
+    guidance: 'O objetivo desta aba não é listar "coisas para construir", mas sim "perguntas para responder", que se respondem com um número ou uma medida.',
+    examples: [
+      { ruim: 'Ver se chuta longe', bom: 'Qual a compressão ideal (em mm) para a nota de precisão desejada?' },
+      { ruim: 'Testar o intake', bom: 'Qual a velocidade mínima do rolo para pegar a peça em menos de 0,5 s?' },
+      { ruim: 'Fazer o elevador', bom: 'Quantos estágios são necessários para alcançar a altura de pontuação dentro do limite de extensão?' },
+    ],
     kinds: [
       { kind: 'prototype', label: 'Protótipo', columns: [
         t('subsistema', 'Subsistema'), t('conceito', 'Conceito proposto'),

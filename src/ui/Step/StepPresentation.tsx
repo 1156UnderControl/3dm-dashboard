@@ -2,6 +2,7 @@ import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import type { StepDef } from '../../threedm/template'
 import type { StepState } from '../../threedm/types'
 import Button from '../common/Button'
+import Guidance from './Guidance'
 
 const fmtDate = (d: string) => d.split('-').reverse().join('/')
 
@@ -35,12 +36,7 @@ export default function StepPresentation({ stepDef, state, groupName, children, 
             <Button onClick={onClose}>Sair da apresentação</Button>
           </div>
           {meta && <p className="text-slate-600">{meta}</p>}
-          {stepDef.guidance && (
-            <div className="rounded-lg bg-brand/5 p-4">
-              <div className="mb-1 text-base font-semibold text-brand">O que deve conter</div>
-              <p className="text-slate-800">{stepDef.guidance}</p>
-            </div>
-          )}
+          <Guidance step={stepDef} large />
         </header>
         {children}
       </div>

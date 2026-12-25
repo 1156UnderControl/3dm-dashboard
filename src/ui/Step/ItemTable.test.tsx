@@ -96,7 +96,12 @@ describe('ItemTable', () => {
     expect(screen.getByLabelText('Regra')).toBeDisabled()
     expect(screen.getByLabelText('Categoria')).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Aceitar' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Adicionar linha' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Adicionar regra' })).toBeNull()
+  })
+
+  it('the add button names the kind', () => {
+    renderTable([])
+    expect(screen.getByRole('button', { name: 'Adicionar regra' })).toBeInTheDocument()
   })
 
   it('enum cell keeps a stored value that is not among the options', () => {

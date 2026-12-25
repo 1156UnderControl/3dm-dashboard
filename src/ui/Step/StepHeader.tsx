@@ -7,6 +7,7 @@ import type { SeasonExtraction } from '../../ai/seasonSchema'
 import { buildStepPrompt } from '../../ai/stepPrompt'
 import { loadStepItems } from '../../data/items'
 import Button from '../common/Button'
+import Guidance from './Guidance'
 import { DateField, SelectField, TextArea, TextField } from '../common/fields'
 
 const STATUS_LABEL: Record<StepStatus, string> = {
@@ -90,12 +91,7 @@ export default function StepHeader({ sid, stepDef, state, groups, by, readOnly, 
         </h1>
         <p className="mt-1 text-label-2">{stepDef.description}</p>
       </div>
-      {stepDef.guidance && (
-        <div className="rounded-card border-l-4 border-brand bg-white p-4 shadow-card">
-          <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-brand">O que deve conter</div>
-          <p className="text-sm text-label">{stepDef.guidance}</p>
-        </div>
-      )}
+      <Guidance step={stepDef} />
     </header>
   )
 }

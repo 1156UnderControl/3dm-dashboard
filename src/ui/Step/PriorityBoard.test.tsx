@@ -81,17 +81,45 @@ describe('PriorityBoard', () => {
     expect(updateItem).not.toHaveBeenCalled()
   })
 
-  it('human card shows Excluir and Histórico; AI card has no Excluir', async () => {
+  it('human card has Excluir and Histórico in the ⋯ menu; AI card has no Excluir', async () => {
     const onHistory = vi.fn()
     const human = mk({})
     const { unmount } = render(<PriorityBoard sid="s1" stepDef={stepDef} kindDef={kindDef} items={[human]} readOnly={false} by="me@x" presence={{}} onHistory={onHistory} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Excluir' }))
     expect(deleteItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', human)
-    await userEvent.click(screen.getByRole('button', { name: 'Histórico' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Histórico' }))
     expect(onHistory).toHaveBeenCalledWith(human)
     unmount()
     renderBoard([mk({ origin: 'ai' })])
-    expect(screen.queryByRole('button', { name: 'Excluir' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mais ações' })).toBeNull()
+  })
+
+  it('parking lot comes first, then Precisamos, Queremos, Seria bom, and Ignorar last', () => {
+    renderBoard([])
+    const order = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
+    expect(order).toEqual(['Parking lot · 0', 'Precisamos · 0', 'Queremos · 0', 'Seria bom · 0', 'Ignorar · 0'])
+  })
+
+  it('each category explains itself', () => {
+    renderBoard([])
+    expect(within(screen.getByTestId('col-Precisamos')).getByText(/sem isso o robô é inútil/i)).toBeInTheDocument()
+  })
+
+  it('adding in the parking lot creates an unclassified item; adding in a category uses it', async () => {
+    renderBoard([])
+    await userEvent.click(within(screen.getByTestId('col-sem')).getByRole('button', { name: 'Adicionar prioridade' }))
+    expect(createItem).toHaveBeenLastCalledWith({ fake: true }, 's1', 'me@x', { stepId: '2', kind: 'priority', data: { item: '', bucket: '' } })
+    await userEvent.click(within(screen.getByTestId('col-Queremos')).getByRole('button', { name: 'Adicionar prioridade' }))
+    expect(createItem).toHaveBeenLastCalledWith({ fake: true }, 's1', 'me@x', { stepId: '2', kind: 'priority', data: { item: '', bucket: 'Queremos' } })
+  })
+
+  it('presentation shows the board without editing controls', () => {
+    render(<PriorityBoard sid="s1" stepDef={stepDef} kindDef={kindDef} items={[mk({})]} readOnly={false} by="me@x" presence={{}} mode="present" />)
+    expect(screen.queryByRole('button', { name: 'Adicionar prioridade' })).toBeNull()
+    expect(screen.queryByLabelText('Mover para…')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mais ações' })).toBeNull()
   })
 
   it('archived (readOnly) cards are not editable', () => {
