@@ -45,6 +45,15 @@ export function TextArea({ label, hint, error, size, className = '', rows = 3, o
     el.style.height = `${el.scrollHeight}px`
   }
   useLayoutEffect(fit, [rest.value])
+  // Without field-sizing (Safari, Firefox), a narrower box wraps into more lines: refit when the width changes.
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(fit)
+    ro.observe(el)
+    return () => ro.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const ta = (
     <textarea {...rest} ref={ref} id={id} rows={rows} {...aria}
       // field-sizing: content ignores rows, so keep the minimum height of `rows` lines (+ vertical padding).

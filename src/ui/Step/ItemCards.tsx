@@ -5,6 +5,7 @@ import { setPresence } from '../../data/presence'
 import type { CardDef, ColumnDef, ItemKindDef } from '../../threedm/template'
 import type { Item } from '../../threedm/types'
 import Button from '../common/Button'
+import AddButton from '../common/AddButton'
 import OverflowMenu from '../common/OverflowMenu'
 import { Skeleton, SkeletonRegion } from '../common/Loading'
 import AiBadge from './AiBadge'
@@ -62,11 +63,11 @@ export function ItemCards({ sid, stepDef, kindDef, items, readOnly, by, presence
     <div className="mb-6 space-y-4">
       {blocks(kindDef, visible, mode).map((b) => (
         <section key={b.value || '__none'} className="space-y-2">
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <h3 className={`font-semibold text-label ${mode === 'present' ? 'text-lg' : 'text-[15px]'}`}>
               {b.label}{' '}<span className="font-normal text-label-2">· {b.items.length}</span>
             </h3>
-            {canAdd && <Button size="sm" variant="plain" className="text-brand" onClick={() => add(b.value)}>+ {kindDef.label}</Button>}
+            {canAdd && <AddButton label={kindDef.label} onClick={() => add(b.value)} />}
           </div>
           <div className={mode === 'present' ? 'grid gap-3 lg:grid-cols-2' : 'space-y-2'}>
             {b.items.map((item) => (
@@ -78,7 +79,7 @@ export function ItemCards({ sid, stepDef, kindDef, items, readOnly, by, presence
       ))}
       {mode === 'work' && ((card.groupBy && !card.groupOrder?.length) || rejectedCount > 0) && (
         <div className="flex flex-wrap gap-2">
-          {canAdd && card.groupBy && !card.groupOrder?.length && <Button onClick={() => add('')}>+ {kindDef.label}</Button>}
+          {canAdd && card.groupBy && !card.groupOrder?.length && <AddButton size="md" label={kindDef.label} onClick={() => add('')} />}
           {rejectedCount > 0 && (
             <Button variant="plain" size="sm" onClick={() => setShowRejected((v) => !v)}>
               {showRejected ? `Ocultar rejeitados (${rejectedCount})` : `Mostrar rejeitados (${rejectedCount})`}

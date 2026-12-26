@@ -6,6 +6,7 @@ import type { ItemKindDef, StepDef } from '../../threedm/template'
 import type { Item, Member } from '../../threedm/types'
 import ItemRow, { type RowActions } from './ItemRow'
 import Button from '../common/Button'
+import AddButton from '../common/AddButton'
 import { SkeletonRows } from '../common/Loading'
 
 export interface ItemTableProps {
@@ -74,10 +75,8 @@ export function ItemTable({ sid, stepDef, kindDef, items, readOnly, by, presence
         {loading && <span role="status" className="sr-only">Carregando…</span>}
       </div>
       {!readOnly && (
-        <Button className="mt-2" disabled={loading}
-          onClick={() => void createItem(db, sid, by, { stepId: stepDef.id, kind: kindDef.kind, data: {} })}>
-          Adicionar linha
-        </Button>
+        <AddButton size="md" label={kindDef.label} className="mt-2" disabled={loading}
+          onClick={() => void createItem(db, sid, by, { stepId: stepDef.id, kind: kindDef.kind, data: {} })} />
       )}
     </section>
   )

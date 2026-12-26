@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -33,13 +33,44 @@ const renderBoard = (items: Item[]) =>
 beforeEach(() => { vi.clearAllMocks(); skills.length = 0 })
 
 describe('PriorityBoard', () => {
-  it('moving a card calls updateItem with the new bucket', async () => {
+  it('dragging a card by its handle onto another category moves it there', () => {
     const item = mk({})
     renderBoard([item])
-    await userEvent.selectOptions(screen.getByLabelText('Mover para…'), 'Ignorar')
-    await userEvent.type(screen.getByLabelText('Motivo (opcional)'), 'fora de escopo')
-    await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
-    expect(updateItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', item, { bucket: 'Ignorar' }, 'fora de escopo')
+    const data: Record<string, string> = {}
+    const dataTransfer = {
+      setData: (t: string, v: string) => { data[t] = v }, getData: (t: string) => data[t] ?? '',
+      get types() { return Object.keys(data) }, setDragImage: vi.fn(), effectAllowed: '', dropEffect: '',
+    }
+    fireEvent.dragStart(screen.getByTitle('Arrastar Coletar FUEL'), { dataTransfer })
+    const target = screen.getByTestId('col-Ignorar')
+    fireEvent.dragOver(target, { dataTransfer })
+    expect(target).toHaveAttribute('data-drop-target')
+    fireEvent.drop(target, { dataTransfer })
+    expect(updateItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', item, { bucket: 'Ignorar' })
+    expect(target).not.toHaveAttribute('data-drop-target')
+  })
+
+  it('dropping a card on its own category does nothing', () => {
+    renderBoard([mk({})])
+    const data: Record<string, string> = {}
+    const dataTransfer = { setData: (t: string, v: string) => { data[t] = v }, getData: (t: string) => data[t] ?? '', get types() { return Object.keys(data) }, setDragImage: vi.fn() }
+    fireEvent.dragStart(screen.getByTitle('Arrastar Coletar FUEL'), { dataTransfer })
+    fireEvent.drop(screen.getByTestId('col-Precisamos'), { dataTransfer })
+    expect(updateItem).not.toHaveBeenCalled()
+  })
+
+  it('without dragging, the ⋯ menu moves a card to the other categories', async () => {
+    const item = mk({})
+    renderBoard([item])
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    expect(screen.queryByRole('menuitem', { name: 'Mover para Precisamos' })).toBeNull()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Mover para Queremos' }))
+    expect(updateItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', item, { bucket: 'Queremos' })
+  })
+
+  it('there is no Mover para… select any more', () => {
+    renderBoard([mk({})])
+    expect(screen.queryByRole('combobox')).toBeNull()
   })
 
   it('places cards in columns, unclassified in Sem classificação', () => {
@@ -76,22 +107,60 @@ describe('PriorityBoard', () => {
 
   it('blur without change does not save', async () => {
     renderBoard([mk({})])
-    await userEvent.click(screen.getByLabelText('Meta'))
+    await userEvent.click(screen.getByLabelText('Item'))
     await userEvent.tab()
     expect(updateItem).not.toHaveBeenCalled()
   })
 
-  it('human card shows Excluir and Histórico; AI card has no Excluir', async () => {
+  it('human card has Excluir and Histórico in the ⋯ menu; AI card has no Excluir', async () => {
     const onHistory = vi.fn()
     const human = mk({})
     const { unmount } = render(<PriorityBoard sid="s1" stepDef={stepDef} kindDef={kindDef} items={[human]} readOnly={false} by="me@x" presence={{}} onHistory={onHistory} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Excluir' }))
     expect(deleteItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', human)
-    await userEvent.click(screen.getByRole('button', { name: 'Histórico' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Histórico' }))
     expect(onHistory).toHaveBeenCalledWith(human)
     unmount()
     renderBoard([mk({ origin: 'ai' })])
-    expect(screen.queryByRole('button', { name: 'Excluir' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    expect(screen.queryByRole('menuitem', { name: 'Excluir' })).toBeNull()
+  })
+
+  it('parking lot comes first, then Precisamos, Queremos, Seria bom, and Ignorar last', () => {
+    renderBoard([])
+    const order = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
+    expect(order).toEqual(['Parking lot · 0', 'Precisamos · 0', 'Queremos · 0', 'Seria bom · 0', 'Ignorar · 0'])
+  })
+
+  it('each category explains itself with the spreadsheet wording', () => {
+    renderBoard([])
+    expect(within(screen.getByTestId('col-Precisamos')).getByText(/sem isso o robô é inútil/i)).toBeInTheDocument()
+    expect(within(screen.getByTestId('col-Queremos')).getByText(/aumenta muito a competitividade, mas não é vital/i)).toBeInTheDocument()
+    expect(within(screen.getByTestId('col-Ignorar')).getByText(/não vamos pegar do chão/i)).toBeInTheDocument()
+  })
+
+  it('a priority is one line of text, like in the spreadsheet: no Meta or Motivo fields', () => {
+    renderBoard([mk({ data: { item: 'Armazenar 35 bolas no mínimo', bucket: 'Queremos' } })])
+    expect(screen.getByLabelText('Item')).toHaveValue('Armazenar 35 bolas no mínimo')
+    expect(screen.queryByLabelText('Meta')).toBeNull()
+    expect(screen.queryByLabelText('Motivo')).toBeNull()
+  })
+
+  it('adding in the parking lot creates an unclassified item; adding in a category uses it', async () => {
+    renderBoard([])
+    await userEvent.click(within(screen.getByTestId('col-sem')).getByRole('button', { name: 'Adicionar prioridade' }))
+    expect(createItem).toHaveBeenLastCalledWith({ fake: true }, 's1', 'me@x', { stepId: '2', kind: 'priority', data: { item: '', bucket: '' } })
+    await userEvent.click(within(screen.getByTestId('col-Queremos')).getByRole('button', { name: 'Adicionar prioridade' }))
+    expect(createItem).toHaveBeenLastCalledWith({ fake: true }, 's1', 'me@x', { stepId: '2', kind: 'priority', data: { item: '', bucket: 'Queremos' } })
+  })
+
+  it('presentation shows the board without editing controls', () => {
+    render(<PriorityBoard sid="s1" stepDef={stepDef} kindDef={kindDef} items={[mk({})]} readOnly={false} by="me@x" presence={{}} mode="present" />)
+    expect(screen.queryByRole('button', { name: 'Adicionar prioridade' })).toBeNull()
+    expect(screen.queryByTitle(/^Arrastar/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mais ações' })).toBeNull()
   })
 
   it('archived (readOnly) cards are not editable', () => {
