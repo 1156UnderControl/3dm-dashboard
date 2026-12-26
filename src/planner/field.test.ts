@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calibrationError, DEFAULT_FIELD, toImage, toMeters, type Calibration } from './field'
+import { calibrationError, calibrationFromScale, DEFAULT_FIELD, FIELD_PRESETS, toImage, toMeters, type Calibration } from './field'
 
 // PathPlanner's 2026 image: 3508×1814 px, 200 px/m, 0.5 m margin.
 const c: Calibration = { ax: 100 / 3508, ay: 1714 / 1814, bx: 3408 / 3508, by: 100 / 1814 }
@@ -40,5 +40,19 @@ describe('field calibration', () => {
 
   it('defaults to the 2026 field', () => {
     expect(DEFAULT_FIELD).toEqual({ comprimento_m: 16.541, largura_m: 8.069 })
+  })
+})
+
+describe('calibration from scale', () => {
+  it("matches PathPlanner's 2026 image (200 px/m, 0.5 m margin)", () => {
+    const k = calibrationFromScale(200, 0.5, DEFAULT_FIELD, 3508, 1814)
+    expect(k.ax).toBeCloseTo(100 / 3508, 9)
+    expect(k.ay).toBeCloseTo(1714 / 1814, 9)
+    expect(k.bx).toBeCloseTo((100 + 16.541 * 200) / 3508, 9)
+    expect(k.by).toBeCloseTo(1 - (100 + 8.069 * 200) / 1814, 9)
+  })
+
+  it('has the 2026 and 2025 fields as presets', () => {
+    expect(FIELD_PRESETS.map((p) => [p.comprimento_m, p.largura_m])).toEqual([[16.541, 8.069], [17.548, 8.052]])
   })
 })

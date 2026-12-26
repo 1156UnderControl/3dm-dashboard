@@ -32,3 +32,22 @@ export function toImage(c: Calibration, field: FieldSize, x: number, y: number):
     fy: c.ay + (y / field.largura_m) * (c.by - c.ay),
   }
 }
+
+export const FIELD_PRESETS: (FieldSize & { key: string; label: string })[] = [
+  { key: '2026', label: 'REBUILT 2026', ...DEFAULT_FIELD },
+  { key: '2025', label: 'REEFSCAPE 2025', comprimento_m: 17.548, largura_m: 8.052 },
+]
+
+/**
+ * Calibration from the image's scale, as PathPlanner configures a field: `ppm` pixels per meter in the original
+ * image and a `margin` (m) around the field on every side.
+ */
+export function calibrationFromScale(ppm: number, margin: number, field: FieldSize, origW: number, origH: number): Calibration {
+  const m = margin * ppm
+  return {
+    ax: m / origW,
+    ay: 1 - m / origH,
+    bx: (m + field.comprimento_m * ppm) / origW,
+    by: 1 - (m + field.largura_m * ppm) / origH,
+  }
+}
