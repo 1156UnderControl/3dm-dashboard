@@ -155,3 +155,16 @@ Tests (Testing Library, mocking `../../data/items` like other UI tests):
 - [ ] Upload the PathPlanner 2026 field image (`images/field26.png` from the PathPlanner repo, downloaded to the scratchpad, NOT committed), set 16.541 × 8.069, calibrate on the field corners (image margin 0.5 m ⇒ A at (100 px, 1714 px) of 3508×1814), verify the 1 m grid lines align with field markings.
 - [ ] Draw a 3-point path, drag a handle, reload ⇒ persisted; compare MK4 L2 vs L3 times; download `.path` and check it parses and the anchors match.
 - [ ] Screenshots, then `npm run lint && npm test && npm run build`, push branch, open PR with summary + screenshots description, ending with the Claude Code line. Fresh reviewer agent on the whole branch before the PR; fix Critical/Important.
+
+---
+
+## Rulings after the plan review
+
+- Firestore rejects `undefined` (no `ignoreUndefinedProperties`): every write goes through `clean()` (drops undefined keys deeply); clearing an optional value writes `null`.
+- The image lives in its own item `fieldimg` (`imagem`, `img_w`, `img_h`) so calibration/size edits don't resend ~1 MB; `fieldmap` keeps `comprimento_m`, `largura_m`, `calib`. Singletons (`fieldimg`, `fieldmap`, `robot`): the oldest (`order`) wins.
+- Calibration also by numbers: "pixels por metro" + "margem (m)" (PathPlanner's own field config), besides clicking the two corners. Field size presets: 2026 (16,541 × 8,069) and 2025 (17,548 × 8,052).
+- Comparison adds one column per linked auto (sum of its paths' times), so the team sees the reduction per autônomo, not only per path.
+- Default robot mass 65 kg. `corrente_a` is the stator current limit. Efficiency scales top speed and force (deliberate: friction + battery sag); estimates are labelled "estimativa" (rotation time and combined grip are ignored).
+- The robot outline maps its 4 corners through `toImage` (x/y scales may differ).
+- History labels for planner keys are added to StepPage's `labels`; `stepPrompt` only lists template kinds, so "(nada ainda)" still shows.
+- "Baixar .path" works in read-only seasons too.

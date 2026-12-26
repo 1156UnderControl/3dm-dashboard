@@ -37,7 +37,7 @@ export interface RobotConfig {
   eficiencia: number
 }
 
-export const DEFAULT_ROBOT: RobotConfig = { massa_kg: 60, largura_m: 0.9, comprimento_m: 0.9, cof: 1.2, corrente_a: 60, eficiencia: 0.9 }
+export const DEFAULT_ROBOT: RobotConfig = { massa_kg: 65, largura_m: 0.9, comprimento_m: 0.9, cof: 1.2, corrente_a: 60, eficiencia: 0.9 }
 
 export interface ModuleConfig { nome: string; motor: string; reducao: number; roda_pol: number }
 
