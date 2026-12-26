@@ -21,12 +21,12 @@ export const canvasEncode: Encoder = async (file, maxSide, quality) => {
   return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', quality)
 }
 
-/** Shrinks `file` into a data URL under `maxBytes`, stepping quality down then size down. */
+/** Shrinks `file` into a data URL under `maxBytes`, stepping quality down then size down (from `maxSide` px). */
 // oxlint-disable-next-line react/only-export-components
-export async function compressImage(file: File, maxBytes = 200_000, encode: Encoder = canvasEncode): Promise<string> {
+export async function compressImage(file: File, maxBytes = 200_000, encode: Encoder = canvasEncode, maxSide = MAX_SIDE): Promise<string> {
   for (const scale of SCALES) {
     for (const q of QUALITIES) {
-      const out = await encode(file, Math.round(MAX_SIDE * scale), q)
+      const out = await encode(file, Math.round(maxSide * scale), q)
       if (dataUrlBytes(out) <= maxBytes) return out
     }
   }

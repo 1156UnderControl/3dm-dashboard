@@ -75,3 +75,11 @@ describe('buildStepPrompt', () => {
     expect(buildStepPrompt(getStep('1.6'), [], model, context)).toContain('rotas dos autônomos')
   })
 })
+
+test('1.6 leaves the planner items (image, paths, modules) out of the prompt', () => {
+  const items = [mk('1.6', 'fieldimg', { imagem: 'data:image/webp;base64,AAAA' }), mk('1.6', 'path', { nome: 'Saída', pontos: [{ x: 1, y: 1 }] })]
+  const text = buildStepPrompt(getStep('1.6'), items, undefined)
+  expect(text).not.toContain('data:image')
+  expect(text).not.toContain('Saída')
+  expect(text).toContain('(nada ainda)')
+})
