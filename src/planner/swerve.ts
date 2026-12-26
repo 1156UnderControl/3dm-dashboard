@@ -59,7 +59,7 @@ const ok = (n: number) => Number.isFinite(n) && n > 0
 export function moduleLimits(m: ModuleConfig, robot: RobotConfig): Limits | null {
   const motor = MOTORS.find((x) => x.key === m.motor)
   const r = (m.roda_pol * 0.0254) / 2
-  if (!motor || ![m.reducao, r, robot.massa_kg, robot.cof, robot.corrente_a, robot.eficiencia].every(ok)) return null
+  if (!motor || ![m.reducao, r, robot.massa_kg, robot.cof, robot.corrente_a, robot.eficiencia].every(ok) || robot.eficiencia > 1) return null
   const freeSpeed = ((motor.freeRpm / 60) * 2 * Math.PI / m.reducao) * r
   const kT = motor.stallTorque / motor.stallCurrent
   const grip = robot.cof * G

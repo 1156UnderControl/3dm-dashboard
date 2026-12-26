@@ -13,8 +13,9 @@ function sizeOf(src: string): Promise<{ w: number; h: number }> {
 }
 
 /**
- * The field image as stored: compressed under ~650 kB (the item must stay under Firestore's 1 MiB) and at most
- * 2400 px wide, with its size and the original size (numeric calibration uses the original pixels per meter).
+ * The field image as stored: at most 2400 px wide and 650 kB of image (about 870 kB as a data URL; the item must
+ * stay under Firestore's 1 MiB), with its size and the original size (numeric calibration uses the original
+ * pixels per meter).
  */
 export async function loadFieldImage(file: File): Promise<FieldImage> {
   const url = URL.createObjectURL(file)

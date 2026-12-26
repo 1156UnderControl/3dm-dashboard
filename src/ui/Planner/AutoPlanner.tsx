@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { db } from '../../firebase'
 import { createItem, deleteItem, updateItem } from '../../data/items'
 import { calibrationError } from '../../planner/field'
@@ -40,6 +40,12 @@ export default function AutoPlanner({ sid, items, by, readOnly }: { sid: string;
   const [grid, setGrid] = useState(false)
   const [error, setError] = useState('')
   const current = paths.find((p) => p.item.id === pathId) ?? paths[0]
+  useEffect(() => {
+    if (!corner) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setCorner(null); setCornerA(undefined) } }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [corner])
 
   const fail = (e: unknown) => setError((e as Error).message || 'Não foi possível salvar.')
   const save = (item: Item | undefined, kind: string, patch: Record<string, unknown>) => {
@@ -93,7 +99,7 @@ export default function AutoPlanner({ sid, items, by, readOnly }: { sid: string;
           onGrid={setGrid} />
         {corner && (
           <p role="status" className="rounded-lg bg-brand/10 p-2 text-sm text-brand">
-            {corner === 'a' ? 'Clique no canto do lado azul, embaixo à esquerda (onde X e Y são 0).' : 'Clique no canto do lado vermelho, em cima à direita.'}
+            {corner === 'a' ? 'Clique no canto do lado azul, embaixo à esquerda (onde X e Y são 0).' : 'Clique no canto do lado vermelho, em cima à direita.'} Esc cancela.
           </p>
         )}
       </div>
@@ -119,7 +125,7 @@ export default function AutoPlanner({ sid, items, by, readOnly }: { sid: string;
               selected={selected} onSelect={setSelected}
               onPoints={readOnly || !current ? undefined : (pontos) => save(current.item, 'path', { pontos })} />
             {current ? (
-              <PathPanel key={current.item.id} path={current.data} autos={st.autos} selected={selected} readOnly={readOnly}
+              <PathPanel key={current.item.id} path={current.data} field={field} autos={st.autos} selected={selected} readOnly={readOnly}
                 onSelect={setSelected} onPatch={(patch) => save(current.item, 'path', patch)}
                 onDownload={() => download(pathFileName(current.data.nome), toPathPlannerFile(current.data))}
                 onDelete={() => {
@@ -136,7 +142,9 @@ export default function AutoPlanner({ sid, items, by, readOnly }: { sid: string;
         <ModuleTable robot={robot} modules={st.modules} paths={paths} autos={st.autos} readOnly={readOnly}
           onRobot={(patch) => save(st.robot, 'robot', patch)} onAdd={addModule}
           onPatch={(item, patch) => save(item, 'module', patch)}
-          onDelete={(item) => void deleteItem(db, sid, by, item).catch(fail)} />
+          onDelete={(item) => {
+            if (window.confirm(`Excluir o módulo "${String(item.data.nome ?? '') || 'Módulo'}"?`)) void deleteItem(db, sid, by, item).catch(fail)
+          }} />
       </div>
     </section>
   )

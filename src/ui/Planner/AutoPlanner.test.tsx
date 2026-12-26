@@ -85,6 +85,29 @@ describe('AutoPlanner · field', () => {
     expect(calib.ay).toBeCloseTo(1714 / 1814, 6)
   })
 
+  it('numeric calibration submits with Enter', async () => {
+    renderPlanner([img, uncalibrated])
+    await userEvent.click(screen.getByRole('button', { name: 'Calibrar por números' }))
+    await userEvent.type(screen.getByLabelText('Pixels por metro'), '200')
+    await userEvent.type(screen.getByLabelText('Margem (m)'), '0.5{Enter}')
+    expect((lastPatch().calib as Record<string, number>).ax).toBeCloseTo(100 / 3508, 6)
+  })
+
+  it('changing the field size after calibrating asks and clears the calibration', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderPlanner([img, calibrated])
+    await userEvent.selectOptions(screen.getByLabelText('Quadra'), '2025')
+    expect(confirm).toHaveBeenCalled()
+    expect(lastPatch()).toEqual({ comprimento_m: 17.548, largura_m: 8.052, calib: null })
+  })
+
+  it('Esc cancels the calibration', async () => {
+    renderPlanner([img])
+    await userEvent.click(screen.getByRole('button', { name: 'Calibrar clicando nos cantos' }))
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
   it('a new image clears the calibration', async () => {
     renderPlanner([img, calibrated])
     await userEvent.upload(screen.getByLabelText('Trocar imagem'), new File(['x'], 'f.png', { type: 'image/png' }))
@@ -125,6 +148,63 @@ describe('AutoPlanner · paths', () => {
     const pts = lastPatch().pontos as { x: number; y: number }[]
     expect(pts).toHaveLength(2)
     expect(pts[0].x).toBeCloseTo(4, 6)
+  })
+
+  it('clicking a point selects it and adds nothing', () => {
+    renderPlanner([img, calibrated, path])
+    const svg = canvas()
+    fireEvent.pointerDown(screen.getByTestId('anchor-1'), { clientX: 375, clientY: 375, pointerId: 1 })
+    fireEvent.pointerUp(svg, { clientX: 375, clientY: 375, pointerId: 1 })
+    fireEvent.click(svg, { clientX: 375, clientY: 375 })
+    expect(updateItem).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Ponto 2' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('a tiny movement while pressing a point does not move it', () => {
+    renderPlanner([img, calibrated, path])
+    const svg = canvas()
+    fireEvent.pointerDown(screen.getByTestId('anchor-0'), { clientX: 125, clientY: 375, pointerId: 1 })
+    fireEvent.pointerMove(svg, { clientX: 127, clientY: 376, pointerId: 1 })
+    fireEvent.pointerUp(svg, { clientX: 127, clientY: 376, pointerId: 1 })
+    expect(updateItem).not.toHaveBeenCalled()
+  })
+
+  it('after a touch drag (no click follows), the next tap still adds a point', () => {
+    renderPlanner([img, calibrated, path])
+    const svg = canvas()
+    fireEvent.pointerDown(screen.getByTestId('anchor-0'), { clientX: 125, clientY: 375, pointerId: 1 })
+    fireEvent.pointerMove(svg, { clientX: 200, clientY: 375, pointerId: 1 })
+    fireEvent.pointerUp(svg, { clientX: 200, clientY: 375, pointerId: 1 })
+    expect(updateItem).toHaveBeenCalledTimes(1)
+    fireEvent.pointerDown(svg, { clientX: 500, clientY: 125, pointerId: 2 })
+    fireEvent.click(svg, { clientX: 500, clientY: 125 })
+    expect(updateItem).toHaveBeenCalledTimes(2)
+    expect(lastPatch().pontos).toHaveLength(3)
+  })
+
+  it('a cancelled drag saves nothing', () => {
+    renderPlanner([img, calibrated, path])
+    const svg = canvas()
+    fireEvent.pointerDown(screen.getByTestId('anchor-0'), { clientX: 125, clientY: 375, pointerId: 1 })
+    fireEvent.pointerMove(svg, { clientX: 300, clientY: 375, pointerId: 1 })
+    fireEvent.pointerCancel(svg, { pointerId: 1 })
+    expect(updateItem).not.toHaveBeenCalled()
+  })
+
+  it('+ Ponto adds a point inside the field', async () => {
+    renderPlanner([img, calibrated, { ...path, data: { ...path.data, pontos: [{ x: 2, y: 2 }, { x: 15.8, y: 2, px: 15, py: 2 }] } }])
+    await userEvent.click(screen.getByRole('button', { name: '+ Ponto' }))
+    const pts = lastPatch().pontos as { x: number; px?: number }[]
+    expect(pts).toHaveLength(3)
+    expect(pts[2].x).toBeLessThanOrEqual(16)
+    expect(pts[1].px).toBeUndefined()
+  })
+
+  it('an empty path shows — instead of 0 s', () => {
+    const l2 = mk('m1', 'module', { nome: 'MK4 L2', preset: 'mk4-l2', motor: 'krakenX60', reducao: 6.75, roda_pol: 4 })
+    renderPlanner([img, calibrated, { ...path, data: { ...path.data, pontos: [] } }, l2])
+    const rows = within(screen.getByRole('table', { name: 'Comparação dos módulos' })).getAllByRole('row')
+    expect(within(rows[1]).getAllByRole('cell').at(-1)).toHaveTextContent('—')
   })
 
   it('the selected point can be typed in meters', async () => {
@@ -190,6 +270,14 @@ describe('AutoPlanner · modules', () => {
     })
     await userEvent.selectOptions(screen.getByLabelText('Módulo de MK4 L2'), 'mk4-l3')
     expect(lastPatch()).toEqual({ preset: 'mk4-l3', reducao: 6.12, nome: 'MK4 L3' })
+  })
+
+  it('deleting a module asks first', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    renderPlanner([img, calibrated, l2])
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir MK4 L2' }))
+    expect(confirm).toHaveBeenCalled()
+    expect(deleteItem).not.toHaveBeenCalled()
   })
 
   it('robot settings are saved on a robot item created on the first edit', async () => {

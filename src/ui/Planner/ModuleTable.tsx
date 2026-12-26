@@ -53,8 +53,8 @@ export default function ModuleTable({ robot, modules, paths, autos, readOnly, on
           {robotField('largura_m', 'Largura (m)', 'Com bumpers')}
           {robotField('comprimento_m', 'Comprimento (m)', 'Com bumpers')}
           {robotField('cof', 'Atrito da roda', 'Ex.: 1,2')}
-          {robotField('corrente_a', 'Corrente (A)', 'Limite do motor')}
-          {robotField('eficiencia', 'Eficiência', 'De 0 a 1')}
+          {robotField('corrente_a', 'Limite de corrente (A)', 'Por motor')}
+          {robotField('eficiencia', 'Eficiência', 'De 0 a 1 (ex.: 0,9)')}
         </div>
       </div>
 
@@ -72,7 +72,7 @@ export default function ModuleTable({ robot, modules, paths, autos, readOnly, on
               <tbody>
                 {modules.map((m) => {
                   const d = moduleOf(m)
-                  const name = d.nome || 'módulo'
+                  const name = d.nome || 'Módulo'
                   return (
                     <tr key={m.id} className="border-b border-black/5">
                       <td className={td}><TextDraft hideLabel label={`Nome de ${name}`} value={d.nome} disabled={readOnly} onCommit={(nome) => onPatch(m, { nome })} /></td>

@@ -41,6 +41,7 @@ describe('swerve limits', () => {
     expect(moduleLimits({ ...l3, roda_pol: Number.NaN }, DEFAULT_ROBOT)).toBeNull()
     expect(moduleLimits({ ...l3, motor: 'cim9000' }, DEFAULT_ROBOT)).toBeNull()
     expect(moduleLimits(l3, { ...DEFAULT_ROBOT, massa_kg: 0 })).toBeNull()
+    expect(moduleLimits(l3, { ...DEFAULT_ROBOT, eficiencia: 90 })).toBeNull()
   })
 
   it('has the SDS presets and the common motors', () => {

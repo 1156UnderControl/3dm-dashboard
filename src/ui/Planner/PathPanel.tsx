@@ -1,4 +1,5 @@
-import { deletePoint, movePoint, pathLength, type PathData, type Waypoint } from '../../planner/path'
+import type { FieldSize } from '../../planner/field'
+import { addPoint as appendPoint, deletePoint, movePoint, pathLength, type PathData, type Waypoint } from '../../planner/path'
 import type { Item } from '../../threedm/types'
 import Button from '../common/Button'
 import { SelectField } from '../common/fields'
@@ -6,8 +7,9 @@ import { fmt } from '../../planner/format'
 import { NumberDraft, TextDraft } from './drafts'
 
 /** The selected path's settings and the selected point, typed in meters (also the keyboard way to edit). */
-export default function PathPanel({ path, autos, selected, readOnly, onSelect, onPatch, onDownload, onDelete }: {
+export default function PathPanel({ path, field, autos, selected, readOnly, onSelect, onPatch, onDownload, onDelete }: {
   path: PathData
+  field: FieldSize
   autos: Item[]
   selected: number | null
   readOnly: boolean
@@ -20,8 +22,11 @@ export default function PathPanel({ path, autos, selected, readOnly, onSelect, o
   const p = selected !== null ? pts[selected] : undefined
   const setPoints = (next: Waypoint[]) => onPatch({ pontos: next })
   const addPoint = () => {
+    // One meter ahead of the last point, kept half a meter inside the field.
     const last = pts[pts.length - 1]
-    setPoints([...pts, last ? { x: last.x + 1, y: last.y } : { x: 2, y: 2 }])
+    const x = last ? Math.min(Math.max(last.x + 1, 0.5), field.comprimento_m - 0.5) : 2
+    const y = last ? Math.min(Math.max(last.y, 0.5), field.largura_m - 0.5) : 2
+    setPoints(appendPoint(pts, { x, y }))
     onSelect(pts.length)
   }
   return (

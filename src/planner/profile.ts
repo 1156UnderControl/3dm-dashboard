@@ -43,13 +43,13 @@ export function estimateTime(samples: { s: number; curvature: number }[], limits
 
 export interface ModuleRow { module: ModuleConfig; limits: Limits | null; times: (number | null)[] }
 
-/** Each module's limits and its time on each path (null when the module or the result is invalid). */
+/** Each module's limits and its time on each path (null when the module is invalid or the path has fewer than 2 points). */
 export function compareModules(paths: PathData[], modules: ModuleConfig[], robot: RobotConfig): ModuleRow[] {
   const samples = paths.map((p) => samplePath(p.pontos))
   return modules.map((module) => {
     const limits = moduleLimits(module, robot)
     const times = paths.map((p, i) => {
-      if (!limits) return null
+      if (!limits || p.pontos.length < 2) return null
       const t = estimateTime(samples[i], limits, p)
       return Number.isFinite(t) ? t : null
     })

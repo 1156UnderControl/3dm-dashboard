@@ -5,10 +5,13 @@ import type { RobotConfig } from '../../planner/swerve'
 
 type Part = 'anchor' | 'prev' | 'next'
 
+/** Screen pixels a press must travel before it counts as a drag (taps stay taps). */
+const DRAG_THRESHOLD = 4
+
 /**
  * The field image with the paths drawn over it, in image pixels (the viewBox is the image size). When calibrating,
  * clicks report image fractions. When editing, a click adds a point and anchors/handles drag; a drag is a local
- * draft until release, so it saves once.
+ * draft until release, so it saves once; a cancelled drag saves nothing.
  */
 export default function FieldCanvas({ image, field, calib, grid, calibrating, pendingCorner, onCorner, path, others, robot, selected, onSelect, onPoints }: {
   image: { src: string; w: number; h: number }
@@ -27,8 +30,10 @@ export default function FieldCanvas({ image, field, calib, grid, calibrating, pe
   onPoints?: (pts: Waypoint[]) => void
 }) {
   const svgRef = useRef<SVGSVGElement>(null)
-  const drag = useRef<{ i: number; part: Part; moved: boolean } | null>(null)
-  const justDragged = useRef(false)
+  // The drag lives in a ref (pointer events can outrun renders); `draft` mirrors it for drawing.
+  const drag = useRef<{ i: number; part: Part; x0: number; y0: number; moved: boolean; pts: Waypoint[] | null } | null>(null)
+  // A press on a point or handle must not also add a point with the click that follows it.
+  const pressedHandle = useRef(false)
   const [draft, setDraft] = useState<Waypoint[] | null>(null)
   const { w, h } = image
   const u = Math.max(w, h) / 160 // handle size in image pixels
@@ -47,8 +52,10 @@ export default function FieldCanvas({ image, field, calib, grid, calibrating, pe
     return { x: p.fx * w, y: p.fy * h }
   }
 
+  // A press on the background starts fresh (after a touch drag no click arrives to reset the flag).
+  const onPointerDown = () => { pressedHandle.current = false }
   const onClick = (e: MouseEvent<SVGSVGElement>) => {
-    if (justDragged.current) { justDragged.current = false; return }
+    if (pressedHandle.current) { pressedHandle.current = false; return }
     if (calibrating) { const f = fractionOf(e); onCorner(f.fx, f.fy); return }
     if (!onPoints || !calib || !path) return
     const next = addPoint(pts, metersOf(e))
@@ -58,22 +65,24 @@ export default function FieldCanvas({ image, field, calib, grid, calibrating, pe
   const startDrag = (i: number, part: Part) => (e: PointerEvent) => {
     if (!onPoints || calibrating) return
     e.stopPropagation()
+    pressedHandle.current = true
     svgRef.current?.setPointerCapture?.(e.pointerId)
-    drag.current = { i, part, moved: false }
+    drag.current = { i, part, x0: e.clientX, y0: e.clientY, moved: false, pts: null }
     onSelect(i)
   }
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
     const d = drag.current
     if (!d || !path) return
-    const m = metersOf(e)
+    if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < DRAG_THRESHOLD) return
     d.moved = true
-    const base = path.pontos
-    setDraft(d.part === 'anchor' ? movePoint(base, d.i, m) : moveControl(base, d.i, d.part, m))
+    const m = metersOf(e)
+    d.pts = d.part === 'anchor' ? movePoint(path.pontos, d.i, m) : moveControl(path.pontos, d.i, d.part, m)
+    setDraft(d.pts)
   }
-  const onPointerUp = () => {
+  const endDrag = (commit: boolean) => () => {
     const d = drag.current
     drag.current = null
-    if (d?.moved && draft && onPoints) { onPoints(draft); justDragged.current = true }
+    if (commit && d?.moved && d.pts && onPoints) onPoints(d.pts)
     setDraft(null)
   }
 
@@ -97,7 +106,7 @@ export default function FieldCanvas({ image, field, calib, grid, calibrating, pe
     <svg ref={svgRef} data-testid="field-canvas" viewBox={`0 0 ${w} ${h}`} role="img"
       aria-label={calibrating ? 'Imagem da quadra: clique no canto indicado' : 'Quadra com os trajetos'}
       className={`block h-auto w-full touch-none select-none rounded-lg bg-black/5 ${calibrating || (onPoints && calib && path) ? 'cursor-crosshair' : ''}`}
-      onClick={onClick} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+      onClick={onClick} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag(true)} onPointerCancel={endDrag(false)}>
       <image href={image.src} x={0} y={0} width={w} height={h} preserveAspectRatio="none" />
       {calib && grid && (
         <g stroke="#0060A5" strokeOpacity={0.55} vectorEffect="non-scaling-stroke" strokeWidth={1}>
@@ -135,7 +144,7 @@ export default function FieldCanvas({ image, field, calib, grid, calibrating, pe
                   <line x1={a.x} y1={a.y} x2={c.x} y2={c.y} stroke="#ffffff" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
                   <rect data-testid={`handle-${side}`} x={c.x - u * 0.7} y={c.y - u * 0.7} width={u * 1.4} height={u * 1.4} fill="#ffffff" stroke="#1d1d1f"
                     strokeWidth={1.5} vectorEffect="non-scaling-stroke" className={onPoints ? 'cursor-grab' : ''}
-                    onPointerDown={startDrag(selected, side)} onClick={(e) => e.stopPropagation()} />
+                    onPointerDown={startDrag(selected, side)} onClick={(e) => { e.stopPropagation(); pressedHandle.current = false }} />
                 </g>
               )
             })}
@@ -144,7 +153,7 @@ export default function FieldCanvas({ image, field, calib, grid, calibrating, pe
             const on = i === selected
             return (
               <g key={i} data-testid={`anchor-${i}`} aria-hidden className={onPoints ? 'cursor-grab' : ''}
-                onPointerDown={startDrag(i, 'anchor')} onClick={(e) => { e.stopPropagation(); if (!justDragged.current) onSelect(i); justDragged.current = false }}>
+                onPointerDown={startDrag(i, 'anchor')} onClick={(e) => { e.stopPropagation(); pressedHandle.current = false; onSelect(i) }}>
                 <circle cx={q.x} cy={q.y} r={u * 2} fill="transparent" />
                 <circle cx={q.x} cy={q.y} r={u} fill={i === 0 ? '#34c759' : i === pts.length - 1 ? '#d70015' : '#ff9500'}
                   stroke={on ? '#1d1d1f' : '#ffffff'} strokeWidth={on ? 3 : 2} vectorEffect="non-scaling-stroke" />

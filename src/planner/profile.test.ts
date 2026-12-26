@@ -52,8 +52,8 @@ describe('compareModules', () => {
     expect(rows[2]).toMatchObject({ limits: null, times: [null] })
   })
 
-  it('an empty path takes 0 s, never NaN', () => {
-    const rows = compareModules([{ ...path, pontos: [] }], mods.slice(0, 1), DEFAULT_ROBOT)
-    expect(rows[0].times).toEqual([0])
+  it('a path with fewer than two points has no time (null), never NaN or 0', () => {
+    const rows = compareModules([{ ...path, pontos: [] }, { ...path, pontos: [{ x: 1, y: 1 }] }], mods.slice(0, 1), DEFAULT_ROBOT)
+    expect(rows[0].times).toEqual([null, null])
   })
 })
