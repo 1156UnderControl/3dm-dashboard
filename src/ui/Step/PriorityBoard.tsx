@@ -8,16 +8,15 @@ import AddButton from '../common/AddButton'
 import Button from '../common/Button'
 import OverflowMenu from '../common/OverflowMenu'
 import { TextArea } from '../common/fields'
-import { fieldClass } from '../common/fieldClass'
 
 type Mode = 'work' | 'present'
 
-/** The categories in priority order, with what each means (shown under its title) and its stripe color. */
+/** The categories in priority order, with what each means (the spreadsheet's wording) and its stripe color. */
 const BUCKETS = [
   { key: 'Precisamos', def: 'Sem isso o robô é inútil ou não joga o jogo.', stripe: 'border-brand' },
-  { key: 'Queremos', def: 'Aumenta muito a nossa chance de sucesso e deve ser buscado.', stripe: 'border-brand/60' },
-  { key: 'Seria bom', def: 'Traz vantagem, mas só entra se sobrar tempo e recurso.', stripe: 'border-brand/30' },
-  { key: 'Ignorar', def: 'Decidimos conscientemente não fazer.', stripe: 'border-[#c7c7cc]' },
+  { key: 'Queremos', def: 'Aumenta muito a competitividade, mas não é vital para se mover.', stripe: 'border-brand/60' },
+  { key: 'Seria bom', def: 'Seria legal se sobrar tempo, peso e recursos.', stripe: 'border-brand/30' },
+  { key: 'Ignorar', def: 'Decisão estratégica de não fazer (ex.: "Não vamos pegar do chão").', stripe: 'border-[#c7c7cc]' },
 ]
 const KEYS = BUCKETS.map((b) => b.key)
 /** Drag payload type, so drops of files or text from elsewhere are ignored. */
@@ -31,9 +30,9 @@ const norm = (s: unknown) => String(s ?? '').trim().toLowerCase()
 
 type CardItem = ItemTableProps['items'][number]
 
-/** Text field that keeps a local draft and saves on blur only when the value changed. */
-function CardField({ item, field, label, multiline, bold, disabled, onSave }: {
-  item: CardItem; field: string; label: string; multiline?: boolean; bold?: boolean; disabled: boolean
+/** The priority's text: grows with it, keeps a local draft and saves on blur only when the value changed. */
+function CardField({ item, field, label, disabled, onSave }: {
+  item: CardItem; field: string; label: string; disabled: boolean
   onSave: (patch: Record<string, unknown>) => void
 }) {
   const stored = item.data[field]
@@ -43,12 +42,8 @@ function CardField({ item, field, label, multiline, bold, disabled, onSave }: {
     if (draft !== null && draft !== storedStr) onSave({ [field]: draft })
     setDraft(null)
   }
-  return multiline ? (
-    <TextArea aria-label={label} placeholder={label} disabled={disabled} rows={1} value={draft ?? storedStr} size="sm"
-      onChange={(e) => setDraft(e.target.value)} onBlur={commit} />
-  ) : (
-    <input aria-label={label} placeholder={label} disabled={disabled} value={draft ?? storedStr}
-      className={fieldClass({ size: 'sm', extra: bold ? 'font-semibold' : '' })}
+  return (
+    <TextArea aria-label={label} placeholder="Escreva a prioridade" disabled={disabled} rows={1} value={draft ?? storedStr} size="sm"
       onChange={(e) => setDraft(e.target.value)} onBlur={commit} />
   )
 }
@@ -64,15 +59,7 @@ function Card({ item, sid, by, readOnly, mode, onHistory, onMove }: {
   const name = String(item.data.item ?? '').trim()
 
   if (mode === 'present') {
-    const meta = String(item.data.meta ?? '').trim()
-    const why = String(item.data.motivo ?? '').trim()
-    return (
-      <div data-testid="priority-card" className="rounded-card bg-white p-4 shadow-card">
-        <div className="font-semibold">{name || 'Sem nome'}</div>
-        {meta && <div className="mt-1 text-[0.9em]"><span className="text-label-2">Meta: </span>{meta}</div>}
-        {why && <div className="mt-1 text-[0.9em] text-label-2">{why}</div>}
-      </div>
-    )
+    return <div data-testid="priority-card" className="rounded-card bg-white px-4 py-3 font-medium shadow-card">{name || 'Sem nome'}</div>
   }
 
   const here = bucketOf(item)
@@ -83,8 +70,8 @@ function Card({ item, sid, by, readOnly, mode, onHistory, onMove }: {
 
   return (
     <div ref={ref} data-testid="priority-card" data-item={item.id}
-      className={`space-y-1.5 rounded-card bg-white p-3 text-sm shadow-card transition-opacity ${dragging ? 'opacity-40' : ''}`}>
-      <div className="flex items-center gap-1">
+      className={`space-y-1.5 rounded-card bg-white p-2 text-sm shadow-card transition-opacity ${dragging ? 'opacity-40' : ''}`}>
+      <div className="flex items-start gap-1">
         {!readOnly && (
           // Mouse/trackpad drag handle; keyboard and touch use "Mover para…" in the ⋯ menu.
           <span draggable title={`Arrastar ${name || 'prioridade'}`} aria-hidden="true"
@@ -102,7 +89,7 @@ function Card({ item, sid, by, readOnly, mode, onHistory, onMove }: {
             </svg>
           </span>
         )}
-        <CardField item={item} field="item" label="Item" bold disabled={readOnly} onSave={save} />
+        <CardField item={item} field="item" label="Item" disabled={readOnly} onSave={save} />
         {item.origin !== 'human' && <AiBadge citation={item.citation} />}
         <OverflowMenu items={[
           ...moves,
@@ -110,8 +97,6 @@ function Card({ item, sid, by, readOnly, mode, onHistory, onMove }: {
           ...(!readOnly && item.origin === 'human' ? [{ label: 'Excluir', onSelect: () => void deleteItem(db, sid, by, item), destructive: true }] : []),
         ]} />
       </div>
-      <CardField item={item} field="meta" label="Meta" disabled={readOnly} onSave={save} />
-      <CardField item={item} field="motivo" label="Motivo" multiline disabled={readOnly} onSave={save} />
       {!readOnly && pending && (
         <div className="flex items-center justify-end gap-1">
           <span className="mr-auto text-xs text-label-2">Sugestão da IA</span>

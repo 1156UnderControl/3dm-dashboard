@@ -133,11 +133,10 @@ export const STEPS: StepDef[] = [
   {
     id: '2', stage: 2, title: 'Lista de prioridades', view: 'priority-board',
     description: 'Uma lista que define estrategicamente as prioridades de design da equipe.',
-    guidance: 'Comece pelo parking lot: importe as habilidades da 1.4 ou adicione prioridades. Depois classifique cada uma em Precisamos, Queremos, Seria bom ou Ignorar, com uma meta mensurável e o motivo.',
+    guidance: 'Esta é a aba mais "política" e disciplinar: é aqui que a equipe concorda com o que o robô NÃO vai fazer, para garantir que o que ele VAI fazer seja excelente. Comece pelo parking lot (importe as habilidades da 1.4 ou adicione prioridades) e arraste cada uma para a sua categoria. Escreva números quando puder, como "Armazenar 35 bolas no mínimo".',
     kinds: [
       { kind: 'priority', label: 'Prioridade', columns: [
-        t('item', 'Item'), en('bucket', 'Categoria', ['Precisamos', 'Queremos', 'Seria bom', 'Ignorar']),
-        t('meta', 'Meta'), lt('motivo', 'Motivo')] },
+        t('item', 'Item'), en('bucket', 'Categoria', ['Precisamos', 'Queremos', 'Seria bom', 'Ignorar'])] },
       { kind: 'role', label: 'Papel do robô', columns: [t('papel', 'Papel'), lt('descricao', 'Descrição')], card: { title: 'papel' } },
     ],
   },

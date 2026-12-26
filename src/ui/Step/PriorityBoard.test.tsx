@@ -107,7 +107,7 @@ describe('PriorityBoard', () => {
 
   it('blur without change does not save', async () => {
     renderBoard([mk({})])
-    await userEvent.click(screen.getByLabelText('Meta'))
+    await userEvent.click(screen.getByLabelText('Item'))
     await userEvent.tab()
     expect(updateItem).not.toHaveBeenCalled()
   })
@@ -134,9 +134,18 @@ describe('PriorityBoard', () => {
     expect(order).toEqual(['Parking lot · 0', 'Precisamos · 0', 'Queremos · 0', 'Seria bom · 0', 'Ignorar · 0'])
   })
 
-  it('each category explains itself', () => {
+  it('each category explains itself with the spreadsheet wording', () => {
     renderBoard([])
     expect(within(screen.getByTestId('col-Precisamos')).getByText(/sem isso o robô é inútil/i)).toBeInTheDocument()
+    expect(within(screen.getByTestId('col-Queremos')).getByText(/aumenta muito a competitividade, mas não é vital/i)).toBeInTheDocument()
+    expect(within(screen.getByTestId('col-Ignorar')).getByText(/não vamos pegar do chão/i)).toBeInTheDocument()
+  })
+
+  it('a priority is one line of text, like in the spreadsheet: no Meta or Motivo fields', () => {
+    renderBoard([mk({ data: { item: 'Armazenar 35 bolas no mínimo', bucket: 'Queremos' } })])
+    expect(screen.getByLabelText('Item')).toHaveValue('Armazenar 35 bolas no mínimo')
+    expect(screen.queryByLabelText('Meta')).toBeNull()
+    expect(screen.queryByLabelText('Motivo')).toBeNull()
   })
 
   it('adding in the parking lot creates an unclassified item; adding in a category uses it', async () => {

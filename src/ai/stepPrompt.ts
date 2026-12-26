@@ -42,8 +42,8 @@ const ASKS: Record<string, string> = {
 - Os pontos estimados, com a tabela de pontuação acima.
 - Avise quando uma rota viola uma regra-chave (cite o ID), por exemplo cruzar a linha central.`,
   '2': `Com a pontuação, os RPs e as habilidades, proponha a classificação das prioridades em Precisamos, Queremos, Seria bom e Ignorar:
-- Para cada uma, uma meta mensurável e o motivo.
-- Aponte prioridades que conflitam entre si.`,
+- Cada prioridade é uma frase curta, com número quando possível (ex.: "Armazenar 35 bolas no mínimo", "Firerate de 3 FUEL/s").
+- Diga em uma linha por que cada uma está na categoria e aponte prioridades que conflitam entre si.`,
   '3': `Proponha perguntas de prototipagem que possam ser respondidas com números, não "se vai funcionar":
 - Ruim: "Ver se chuta longe". Bom: "Qual a compressão ideal (em mm) para a precisão desejada?".
 - Para cada pergunta: subsistema, conceito, fidelidade necessária (Análise 2D, Protótipo físico simples ou Protótipo físico complexo) e como medir.`,
