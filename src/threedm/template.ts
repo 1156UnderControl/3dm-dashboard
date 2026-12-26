@@ -122,7 +122,7 @@ export const STEPS: StepDef[] = [
   {
     id: '1.6', stage: 1, title: 'Autônomos', view: 'table',
     description: 'Possíveis rotinas autônomas; revisitar após a week 1.',
-    guidance: 'Descreva cada rotina, suas variações e ações, o tempo que leva e quantos pontos rende sozinha e em conjunto com a aliança.',
+    guidance: 'Descreva cada rotina, suas variações e ações, o tempo que leva e quantos pontos rende sozinha e em conjunto com a aliança. Abaixo, no planejador, desenhe os trajetos sobre a imagem da quadra e compare os módulos Swerve.',
     kinds: [
       { kind: 'auto', label: 'Autônomo', columns: [
         t('nome', 'Nome'), lt('descricao', 'Descrição'), lt('variacoes', 'Variações'), lt('acoes', 'Ações'),

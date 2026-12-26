@@ -121,7 +121,8 @@ export function buildStepPrompt(step: StepDef, items: Item[], model: SeasonExtra
   lines.push('', `## Etapa ${step.id} · ${step.title}`, step.description)
   if (step.guidance) lines.push(`O que esta etapa deve conter: ${step.guidance}`)
   lines.push('', '### O que a equipe já preencheu')
-  const mine = items.filter((i) => i.stepId === step.id && i.state === 'active')
+  // Only the template's kinds: the 1.6 planner keeps its own items (image, paths, modules) in the step too.
+  const mine = items.filter((i) => i.stepId === step.id && i.state === 'active' && step.kinds.some((k) => k.kind === i.kind))
   for (const kind of step.kinds) {
     for (const item of mine.filter((i) => i.kind === kind.kind)) {
       const pairs = kind.columns

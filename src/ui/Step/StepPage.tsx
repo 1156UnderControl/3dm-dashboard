@@ -6,6 +6,8 @@ import { setPresence, usePresence } from '../../data/presence'
 import { getStep, STEPS, type ItemKindDef, type StepDef } from '../../threedm/template'
 import type { Item } from '../../threedm/types'
 import { AskManual, SuggestBar } from './AiTools'
+import AutoPlanner from '../Planner/AutoPlanner'
+import { PLANNER_LABELS } from '../../planner/store'
 import CadFlow from './CadFlow'
 import DecisionMatrix from './DecisionMatrix'
 import HistoryPanel from './HistoryPanel'
@@ -90,7 +92,10 @@ export default function StepPage() {
   const by = user?.email ?? ''
   const readOnly = season?.status === 'archived'
   const stepState = stepStates.find((s) => s.stepId === stepDef.id)
-  const labels = Object.fromEntries(stepDef.kinds.flatMap((k) => k.columns.map((c) => [c.key, c.label])))
+  const labels = {
+    ...(stepDef.id === '1.6' ? PLANNER_LABELS : {}),
+    ...Object.fromEntries(stepDef.kinds.flatMap((k) => k.columns.map((c) => [c.key, c.label]))),
+  }
 
   const props: ViewProps = {
     sid, by, selfUid: user?.uid, readOnly, loading: itemsLoading, mode: 'work', items, presence, members,
@@ -112,6 +117,7 @@ export default function StepPage() {
           </div>
         )
       })}
+      {stepDef.id === '1.6' && <AutoPlanner sid={sid} items={items} by={by} readOnly={readOnly} />}
       <StepConclusion sid={sid} stepDef={stepDef} state={stepState} by={by} readOnly={readOnly} isAdmin={member?.role === 'admin'} />
       <Button aria-expanded={showHistory && !historyItem} onClick={() => { setHistoryItem(null); setShowHistory((v) => !v) }}>
         {showHistory && !historyItem ? 'Ocultar histórico' : 'Histórico da etapa'}
