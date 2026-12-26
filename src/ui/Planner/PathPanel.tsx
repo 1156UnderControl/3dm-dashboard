@@ -26,7 +26,7 @@ export default function PathPanel({ path, autos, selected, readOnly, onSelect, o
   }
   return (
     <div className="space-y-3">
-      <TextDraft label="Nome" value={path.nome} disabled={readOnly} onCommit={(nome) => onPatch({ nome })} />
+      <TextDraft label="Nome do trajeto" value={path.nome} disabled={readOnly} onCommit={(nome) => onPatch({ nome })} />
       <SelectField label="Autônomo" size="sm" disabled={readOnly} value={path.autoId ?? ''}
         onChange={(e) => onPatch({ autoId: e.target.value || null })}>
         <option value="">—</option>
