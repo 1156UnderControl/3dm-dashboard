@@ -1,5 +1,5 @@
 import type { FieldSize } from '../../planner/field'
-import { addPoint as appendPoint, deletePoint, movePoint, pathLength, type PathData, type Waypoint } from '../../planner/path'
+import { addPoint as appendPoint, deletePoint, handleOf, movePoint, pathLength, setHandleLength, setTangent, type PathData, type Waypoint } from '../../planner/path'
 import type { Item } from '../../threedm/types'
 import Button from '../common/Button'
 import { SelectField } from '../common/fields'
@@ -20,6 +20,8 @@ export default function PathPanel({ path, field, autos, selected, readOnly, onSe
 }) {
   const pts = path.pontos
   const p = selected !== null ? pts[selected] : undefined
+  const h = selected !== null && p ? handleOf(pts, selected) : undefined
+  const round = (n: number, d = 1000) => Math.round(n * d) / d
   const setPoints = (next: Waypoint[]) => onPatch({ pontos: next })
   const addPoint = () => {
     // One meter ahead of the last point, kept half a meter inside the field.
@@ -62,6 +64,22 @@ export default function PathPanel({ path, field, autos, selected, readOnly, onSe
               onCommit={(v) => v !== null && setPoints(movePoint(pts, selected, { x: v, y: p.y }))} />
             <NumberDraft key={`y${selected}`} label="Y (m)" value={Math.round(p.y * 1000) / 1000} disabled={readOnly}
               onCommit={(v) => v !== null && setPoints(movePoint(pts, selected, { x: p.x, y: v }))} />
+            {h && pts.length > 1 && (
+              <>
+                <NumberDraft key={`d${selected}`} label="Direção (°)" value={round(h.angle, 10)} disabled={readOnly}
+                  hint="Para onde a curva sai do ponto"
+                  onCommit={(v) => v !== null && setPoints(setTangent(pts, selected, v))} />
+                <div />
+                {selected > 0 && (
+                  <NumberDraft key={`hp${selected}`} label="Alça anterior (m)" value={round(h.prev)} disabled={readOnly}
+                    onCommit={(v) => v !== null && setPoints(setHandleLength(pts, selected, 'prev', v))} />
+                )}
+                {selected < pts.length - 1 && (
+                  <NumberDraft key={`hn${selected}`} label="Alça seguinte (m)" value={round(h.next)} disabled={readOnly}
+                    onCommit={(v) => v !== null && setPoints(setHandleLength(pts, selected, 'next', v))} />
+                )}
+              </>
+            )}
             {!readOnly && (
               <Button size="sm" variant="destructive" className="col-span-2 justify-self-start"
                 onClick={() => { setPoints(deletePoint(pts, selected)); onSelect(null) }}>Excluir ponto</Button>

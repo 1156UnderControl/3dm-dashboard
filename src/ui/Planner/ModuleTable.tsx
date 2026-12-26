@@ -41,7 +41,11 @@ export default function ModuleTable({ robot, modules, paths, autos, readOnly, on
   ]
   const best = columns.map((c) => Math.min(...rows.map((r) => c.time(r.times) ?? Infinity)))
   const robotField = (key: keyof RobotConfig, label: string, hint?: string) => (
-    <div className="w-32"><NumberDraft label={label} hint={hint} value={robot[key]} disabled={readOnly} onCommit={(v) => v !== null && v > 0 && onRobot({ [key]: v })} /></div>
+    <div className="w-32"><NumberDraft label={label} hint={hint} value={robot[key]} disabled={readOnly} onCommit={(v) => {
+      if (v === null || v <= 0) return
+      // Efficiency typed as a percentage (85) means 0.85.
+      onRobot({ [key]: key === 'eficiencia' && v > 1 && v <= 100 ? v / 100 : v })
+    }} /></div>
   )
 
   return (

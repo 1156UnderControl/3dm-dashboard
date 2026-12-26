@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { db } from '../../firebase'
 import { createItem, deleteItem, updateItem } from '../../data/items'
 import { calibrationError } from '../../planner/field'
 import { loadFieldImage } from '../../planner/image'
 import { pathFileName, toPathPlannerFile } from '../../planner/pathplanner'
-import { clean, fieldOf, pathOf, plannerState, PLANNER_STEP, robotOf } from '../../planner/store'
+import { clean, duplicates, fieldOf, pathOf, plannerState, PLANNER_STEP, robotOf } from '../../planner/store'
 import type { Item } from '../../threedm/types'
 import AddButton from '../common/AddButton'
 import Button from '../common/Button'
@@ -40,9 +40,21 @@ export default function AutoPlanner({ sid, items, by, readOnly }: { sid: string;
   const [grid, setGrid] = useState(false)
   const [error, setError] = useState('')
   const current = paths.find((p) => p.item.id === pathId) ?? paths[0]
+  // Copies of a single item (two people created it at once): keep the oldest, drop the rest, once per copy.
+  const cleaned = useRef(new Set<string>())
+  useEffect(() => {
+    if (readOnly) return
+    for (const d of duplicates(items)) {
+      const fresh = d.remove.filter((r) => !cleaned.current.has(r.id))
+      if (!fresh.length) continue
+      fresh.forEach((r) => cleaned.current.add(r.id))
+      if (Object.keys(d.missing).length) void updateItem(db, sid, by, d.keep, clean(d.missing)).catch(() => {})
+      for (const r of fresh) void deleteItem(db, sid, by, r, 'Cópia duplicada').catch(() => {})
+    }
+  }, [items, readOnly, sid, by])
   useEffect(() => {
     if (!corner) return
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setCorner(null); setCornerA(undefined) } }
+    const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setCorner(null); setCornerA(undefined) } }
     window.addEventListener('keydown', esc)
     return () => window.removeEventListener('keydown', esc)
   }, [corner])
@@ -55,7 +67,7 @@ export default function AutoPlanner({ sid, items, by, readOnly }: { sid: string;
   }
 
   const upload = async (file: File) => {
-    setError('')
+    setError(''); setCorner(null); setCornerA(undefined)
     try {
       const img = await loadFieldImage(file)
       save(st.fieldimg, 'fieldimg', { ...img })
@@ -70,6 +82,17 @@ export default function AutoPlanner({ sid, items, by, readOnly }: { sid: string;
     setCorner(null); setCornerA(undefined)
     if (err) { setError(err); return }
     save(st.fieldmap, 'fieldmap', st.fieldmap ? { calib } : { comprimento_m: field.comprimento_m, largura_m: field.largura_m, calib })
+  }
+  const pickPath = (id: string) => { setPathId(id); setSelected(null) }
+  // Tabs: arrows (wrapping), Home and End move the selection and the focus.
+  const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const k = paths.findIndex((p) => p === current)
+    const n = paths.length
+    const to = e.key === 'ArrowRight' ? (k + 1) % n : e.key === 'ArrowLeft' ? (k - 1 + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1
+    if (to < 0 || !n) return
+    e.preventDefault()
+    pickPath(paths[to].item.id)
+    document.getElementById(`path-tab-${paths[to].item.id}`)?.focus()
   }
   const addPath = () => save(undefined, 'path', { nome: `Trajeto ${paths.length + 1}`, pontos: [], rot_inicial: 0, rot_final: 0 })
   const addModule = () => save(undefined, 'module', { nome: 'MK4i L2', preset: 'mk4i-l2', motor: 'krakenX60', reducao: 6.75, roda_pol: 4 })
@@ -108,10 +131,11 @@ export default function AutoPlanner({ sid, items, by, readOnly }: { sid: string;
         <div className={`${card} space-y-3`}>
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="mr-2 text-[15px] font-semibold">Trajetos</h3>
-            <div role="tablist" aria-label="Trajetos" className="flex flex-wrap gap-1">
+            <div role="tablist" aria-label="Trajetos" className="flex flex-wrap gap-1" onKeyDown={onTabKey}>
               {paths.map((p) => (
-                <Button key={p.item.id} role="tab" size="sm" variant={p.item.id === current?.item.id ? 'tinted' : 'plain'}
-                  aria-selected={p.item.id === current?.item.id} onClick={() => { setPathId(p.item.id); setSelected(null) }}>
+                <Button key={p.item.id} id={`path-tab-${p.item.id}`} role="tab" size="sm" variant={p.item.id === current?.item.id ? 'tinted' : 'plain'}
+                  aria-selected={p.item.id === current?.item.id} aria-controls="path-panel" tabIndex={p.item.id === current?.item.id ? 0 : -1}
+                  onClick={() => pickPath(p.item.id)}>
                   {p.data.nome || 'Trajeto'}
                 </Button>
               ))}
@@ -119,7 +143,8 @@ export default function AutoPlanner({ sid, items, by, readOnly }: { sid: string;
             {!readOnly && <span className="ml-auto"><AddButton label="Trajeto" onClick={addPath} /></span>}
           </div>
           {!field.calib && !corner && <p className="text-sm text-label-2">Calibre a imagem da quadra para desenhar trajetos.</p>}
-          <div className="grid gap-4 lg:grid-cols-[1fr_17rem]">
+          <div className="grid gap-4 lg:grid-cols-[1fr_17rem]" id="path-panel"
+            {...(current ? { role: 'tabpanel', 'aria-labelledby': `path-tab-${current.item.id}` } : {})}>
             <FieldCanvas image={image} field={field} calib={field.calib} grid={grid} calibrating={corner !== null} pendingCorner={cornerA}
               onCorner={onCorner} path={current?.data} others={paths.filter((p) => p !== current).map((p) => p.data)} robot={robot}
               selected={selected} onSelect={setSelected}

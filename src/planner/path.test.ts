@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addPoint, deletePoint, moveControl, movePoint, pathLength, samplePath, withControls, type Waypoint } from './path'
+import { addPoint, deletePoint, handleOf, moveControl, movePoint, pathLength, samplePath, setHandleLength, setTangent, withControls, type Waypoint } from './path'
 
 const straight: Waypoint[] = [{ x: 1, y: 1 }, { x: 4, y: 1 }]
 
@@ -74,5 +74,32 @@ describe('paths', () => {
   it('deleting a middle point keeps the neighbors', () => {
     const out = deletePoint([{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 0 }], 1)
     expect(out).toEqual([{ x: 0, y: 0 }, { x: 2, y: 0 }])
+  })
+})
+
+describe('handles by numbers', () => {
+  const pts: Waypoint[] = [{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 6, y: 0 }]
+
+  it('reads the direction and both handle lengths of a point', () => {
+    expect(handleOf(pts, 1)).toEqual({ angle: 0, prev: 1, next: 1 })
+  })
+
+  it('turning a point keeps both handle lengths and they stay opposite', () => {
+    const out = setTangent(pts, 1, 90)
+    expect(out[1].nx).toBeCloseTo(3, 9)
+    expect(out[1].ny).toBeCloseTo(1, 9)
+    expect(out[1].px).toBeCloseTo(3, 9)
+    expect(out[1].py).toBeCloseTo(-1, 9)
+    expect(handleOf(out, 1).angle).toBeCloseTo(90, 9)
+  })
+
+  it('stretching one handle keeps its direction and leaves the other alone', () => {
+    const out = setHandleLength(pts, 1, 'next', 2.5)
+    expect(out[1]).toMatchObject({ nx: 5.5, ny: 0, px: 2, py: 0 })
+    expect(handleOf(out, 1)).toEqual({ angle: 0, prev: 1, next: 2.5 })
+  })
+
+  it('negative lengths count as zero', () => {
+    expect(handleOf(setHandleLength(pts, 1, 'prev', -3), 1).prev).toBe(0)
   })
 })

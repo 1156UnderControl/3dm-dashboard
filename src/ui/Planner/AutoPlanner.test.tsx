@@ -108,6 +108,29 @@ describe('AutoPlanner · field', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
+  it('a new image during a calibration stops it', async () => {
+    renderPlanner([img])
+    await userEvent.click(screen.getByRole('button', { name: 'Calibrar clicando nos cantos' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar calibração' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Calibrar clicando nos cantos' }))
+    fireEvent.click(canvas(), { clientX: 100, clientY: 450 })
+    await userEvent.upload(screen.getByLabelText('Trocar imagem'), new File(['x'], 'f.png', { type: 'image/png' }))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('removes duplicate single items, keeping the oldest and the fields only the copy had', () => {
+    const dup = mk('fm2', 'fieldmap', { comprimento_m: 16, largura_m: 8, calib: { ax: 0, ay: 1, bx: 1, by: 0 } }, 5)
+    const oldest = mk('fm', 'fieldmap', { comprimento_m: 16, largura_m: 8 }, 1)
+    renderPlanner([img, oldest, dup])
+    expect(updateItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', oldest, { calib: { ax: 0, ay: 1, bx: 1, by: 0 } })
+    expect(deleteItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', dup, 'Cópia duplicada')
+  })
+
+  it('read-only seasons leave duplicates alone', () => {
+    renderPlanner([img, mk('fm', 'fieldmap', {}, 1), mk('fm2', 'fieldmap', {}, 5)], true)
+    expect(deleteItem).not.toHaveBeenCalled()
+  })
+
   it('a new image clears the calibration', async () => {
     renderPlanner([img, calibrated])
     await userEvent.upload(screen.getByLabelText('Trocar imagem'), new File(['x'], 'f.png', { type: 'image/png' }))
@@ -207,6 +230,47 @@ describe('AutoPlanner · paths', () => {
     expect(within(rows[1]).getAllByRole('cell').at(-1)).toHaveTextContent('—')
   })
 
+  it("the selected point's direction and handle lengths can be typed (curves without a mouse)", async () => {
+    renderPlanner([img, calibrated, { ...path, data: { ...path.data, pontos: [{ x: 2, y: 2 }, { x: 6, y: 2 }, { x: 10, y: 2 }] } }])
+    await userEvent.click(screen.getByRole('button', { name: 'Ponto 2' }))
+    const dir = screen.getByLabelText('Direção (°)')
+    expect(dir).toHaveValue(0)
+    await userEvent.clear(dir)
+    await userEvent.type(dir, '45')
+    await userEvent.tab()
+    const p = (lastPatch().pontos as { x: number; y: number; nx: number; ny: number }[])[1]
+    expect(Math.atan2(p.ny - p.y, p.nx - p.x) * 180 / Math.PI).toBeCloseTo(45, 6)
+    const next = screen.getByLabelText('Alça seguinte (m)')
+    await userEvent.clear(next)
+    await userEvent.type(next, '2')
+    await userEvent.tab()
+    const q = (lastPatch().pontos as { x: number; y: number; nx: number; ny: number }[])[1]
+    expect(Math.hypot(q.nx - q.x, q.ny - q.y)).toBeCloseTo(2, 6)
+  })
+
+  it('the first point has no previous handle and the last no next one', async () => {
+    renderPlanner([img, calibrated, path])
+    await userEvent.click(screen.getByRole('button', { name: 'Ponto 1' }))
+    expect(screen.queryByLabelText('Alça anterior (m)')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Alça seguinte (m)')).toBeInTheDocument()
+  })
+
+  it('path tabs move with the arrow keys and control the editor panel', async () => {
+    const second = mk('p2', 'path', { nome: 'Volta', pontos: [], rot_inicial: 0, rot_final: 0 }, 2)
+    renderPlanner([img, calibrated, path, second])
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs[0]).toHaveAttribute('tabindex', '0')
+    expect(tabs[1]).toHaveAttribute('tabindex', '-1')
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Saída')
+    tabs[0].focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: 'Volta' })).toHaveFocus()
+    expect(screen.getByRole('tab', { name: 'Volta' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tabpanel')).toHaveAccessibleName('Volta')
+    await userEvent.keyboard('{ArrowRight}')
+    expect(screen.getByRole('tab', { name: 'Saída' })).toHaveFocus()
+  })
+
   it('the selected point can be typed in meters', async () => {
     renderPlanner([img, calibrated, path])
     await userEvent.click(screen.getByRole('button', { name: 'Ponto 2' }))
@@ -278,6 +342,15 @@ describe('AutoPlanner · modules', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Excluir MK4 L2' }))
     expect(confirm).toHaveBeenCalled()
     expect(deleteItem).not.toHaveBeenCalled()
+  })
+
+  it('efficiency typed as a percentage is stored as a fraction', async () => {
+    renderPlanner([img, calibrated])
+    const eff = screen.getByLabelText('Eficiência')
+    await userEvent.clear(eff)
+    await userEvent.type(eff, '85')
+    await userEvent.tab()
+    expect(createItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', { stepId: '1.6', kind: 'robot', data: { eficiencia: 0.85 } })
   })
 
   it('robot settings are saved on a robot item created on the first edit', async () => {

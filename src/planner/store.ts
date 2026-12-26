@@ -83,3 +83,20 @@ export function pathOf(item: Item): PathData {
     acel_max: opt(d.acel_max),
   }
 }
+
+/** Kinds that must exist once per season. */
+const SINGLES = ['fieldimg', 'fieldmap', 'robot']
+
+/**
+ * Two people creating a single item at once leaves copies. For each kind with copies: the oldest stays, the newer
+ * ones go, and fields only a copy has are kept on the oldest (so a first edit made on the copy isn't lost).
+ */
+export function duplicates(items: Item[]): { keep: Item; remove: Item[]; missing: Record<string, unknown> }[] {
+  return SINGLES.flatMap((kind) => {
+    const [keep, ...remove] = items.filter((i) => i.kind === kind && i.state === 'active').sort((a, b) => a.order - b.order)
+    if (!remove.length) return []
+    const missing: Record<string, unknown> = {}
+    for (const r of remove) for (const [k, v] of Object.entries(r.data)) if (!(k in keep.data) && !(k in missing)) missing[k] = v
+    return [{ keep, remove, missing }]
+  })
+}

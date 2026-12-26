@@ -137,3 +137,32 @@ export function moveControl(pts: Waypoint[], i: number, side: 'prev' | 'next', p
 export function deletePoint(pts: Waypoint[], i: number): Waypoint[] {
   return pts.filter((_, k) => k !== i)
 }
+
+/** A point's direction (degrees, toward the next point) and its handle lengths (m), for editing curves by numbers. */
+export function handleOf(pts: Waypoint[], i: number): { angle: number; prev: number; next: number } {
+  const f = withControls(pts)[i]
+  const prev = dist(f, { x: f.px, y: f.py })
+  const next = dist(f, { x: f.nx, y: f.ny })
+  const angle = next > 0 ? Math.atan2(f.ny - f.y, f.nx - f.x) : prev > 0 ? Math.atan2(f.y - f.py, f.x - f.px) : 0
+  return { angle: (angle * 180) / Math.PI, prev, next }
+}
+
+function placeHandles(f: FullWaypoint, deg: number, prev: number, next: number): Waypoint {
+  const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a)
+  return { x: f.x, y: f.y, px: f.x - c * prev, py: f.y - s * prev, nx: f.x + c * next, ny: f.y + s * next }
+}
+
+/** Turns a point's tangent to `deg`, keeping both handle lengths. */
+export function setTangent(pts: Waypoint[], i: number, deg: number): Waypoint[] {
+  const full = withControls(pts)
+  const h = handleOf(pts, i)
+  return pts.map((w, k) => (k === i ? placeHandles(full[k], deg, h.prev, h.next) : w))
+}
+
+/** Sets one handle's length (negative counts as 0), keeping the direction and the other handle. */
+export function setHandleLength(pts: Waypoint[], i: number, side: 'prev' | 'next', len: number): Waypoint[] {
+  const full = withControls(pts)
+  const h = handleOf(pts, i)
+  const l = Math.max(0, len)
+  return pts.map((w, k) => (k === i ? placeHandles(full[k], h.angle, side === 'prev' ? l : h.prev, side === 'next' ? l : h.next) : w))
+}
