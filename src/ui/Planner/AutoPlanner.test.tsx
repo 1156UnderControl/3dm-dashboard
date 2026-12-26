@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -344,8 +344,29 @@ describe('AutoPlanner · modules', () => {
     expect(deleteItem).not.toHaveBeenCalled()
   })
 
+  it('the robot starts with defaults, summarized, and its settings stay folded away', async () => {
+    renderPlanner([img, calibrated])
+    expect(screen.getByText(/65 kg · 0,90 × 0,90 m/)).toBeInTheDocument()
+    expect(screen.getByText(/padrão/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Massa (kg)')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ajustar robô' }))
+    expect(screen.getByLabelText('Massa (kg)')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Restaurar padrão' })).not.toBeInTheDocument()
+  })
+
+  it('a customized robot can go back to the defaults', async () => {
+    const robot = mk('r', 'robot', { massa_kg: 72, cof: 1 })
+    renderPlanner([img, calibrated, robot])
+    expect(screen.getByText(/72 kg/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ajustar robô' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Restaurar padrão' }))
+    expect(updateItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', robot,
+      { massa_kg: 65, largura_m: 0.9, comprimento_m: 0.9, cof: 1.2, corrente_a: 60, eficiencia: 0.9 })
+  })
+
   it('efficiency typed as a percentage is stored as a fraction', async () => {
     renderPlanner([img, calibrated])
+    await userEvent.click(screen.getByRole('button', { name: 'Ajustar robô' }))
     const eff = screen.getByLabelText('Eficiência')
     await userEvent.clear(eff)
     await userEvent.type(eff, '85')
@@ -355,11 +376,49 @@ describe('AutoPlanner · modules', () => {
 
   it('robot settings are saved on a robot item created on the first edit', async () => {
     renderPlanner([img, calibrated])
+    await userEvent.click(screen.getByRole('button', { name: 'Ajustar robô' }))
     const mass = screen.getByLabelText('Massa (kg)')
     await userEvent.clear(mass)
     await userEvent.type(mass, '70')
     await userEvent.tab()
     expect(createItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', { stepId: '1.6', kind: 'robot', data: { massa_kg: 70 } })
+  })
+})
+
+describe('AutoPlanner · opened from an auto card', () => {
+  it("selects the auto's path", () => {
+    const second = mk('p2', 'path', { nome: 'Volta', autoId: 'a1', pontos: [], rot_inicial: 0, rot_final: 0 }, 2)
+    render(<AutoPlanner sid="s1" items={[img, calibrated, path, second, auto]} by="me@x" readOnly={false} focus={{ autoId: 'a1', n: 1 }} />)
+    expect(screen.getByRole('tab', { name: 'Volta' })).toHaveAttribute('aria-selected', 'true')
+    expect(createItem).not.toHaveBeenCalled()
+  })
+
+  it('creates a path linked to the auto when it has none', async () => {
+    render(<AutoPlanner sid="s1" items={[img, calibrated, path, auto]} by="me@x" readOnly={false} focus={{ autoId: 'a1', n: 1 }} />)
+    expect(createItem).toHaveBeenCalledWith({ fake: true }, 's1', 'me@x', {
+      stepId: '1.6', kind: 'path', data: { nome: 'Dois do meio', autoId: 'a1', pontos: [], rot_inicial: 0, rot_final: 0 },
+    })
+  })
+
+  it('selects the new path as soon as it shows up, before the save is confirmed', () => {
+    vi.mocked(createItem).mockReturnValueOnce(new Promise(() => {}))
+    const props = { sid: 's1', by: 'me@x', readOnly: false, focus: { autoId: 'a1', n: 1 } }
+    const { rerender } = render(<AutoPlanner {...props} items={[img, calibrated, path, auto]} />)
+    const created = mk('p9', 'path', { nome: 'Dois do meio', autoId: 'a1', pontos: [], rot_inicial: 0, rot_final: 0 }, 9)
+    rerender(<AutoPlanner {...props} items={[img, calibrated, path, auto, created]} />)
+    expect(screen.getByRole('tab', { name: 'Dois do meio' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('scrolls to the paths', async () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    render(<AutoPlanner sid="s1" items={[img, calibrated, path, auto]} by="me@x" readOnly={false} focus={{ autoId: 'a1', n: 1 }} />)
+    await waitFor(() => expect(scroll).toHaveBeenCalled())
+  })
+
+  it('read-only seasons never create one', () => {
+    render(<AutoPlanner sid="s1" items={[img, calibrated, path, auto]} by="me@x" readOnly focus={{ autoId: 'a1', n: 1 }} />)
+    expect(createItem).not.toHaveBeenCalled()
   })
 })
 

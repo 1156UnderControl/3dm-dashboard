@@ -41,6 +41,9 @@ export const DEFAULT_ROBOT: RobotConfig = { massa_kg: 65, largura_m: 0.9, compri
 
 export interface ModuleConfig { nome: string; motor: string; reducao: number; roda_pol: number }
 
+/** What a new module starts as, and what estimates use while the team has listed none. */
+export const DEFAULT_MODULE: ModuleConfig & { preset: string } = { nome: 'MK4i L2', preset: 'mk4i-l2', motor: 'krakenX60', reducao: 6.75, roda_pol: 4 }
+
 export interface Limits {
   /** Wheel speed at the motor's free speed (m/s). */
   freeSpeed: number

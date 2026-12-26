@@ -38,8 +38,8 @@ function blocks(kindDef: ItemKindDef, items: Item[], mode: Mode): Block[] {
   return mode === 'present' ? out.filter((b) => b.items.length) : out
 }
 
-export function ItemCards({ sid, stepDef, kindDef, items, readOnly, by, presence, selfUid, members = [], onHistory, loading = false, mode = 'work' }:
-  ItemTableProps & { mode?: Mode }) {
+export function ItemCards({ sid, stepDef, kindDef, items, readOnly, by, presence, selfUid, members = [], onHistory, loading = false, mode = 'work', cardFooter }:
+  ItemTableProps & { mode?: Mode; /** A step's own block at the bottom of each card (1.6: the auto's path). */ cardFooter?: (item: Item, mode: Mode) => ReactNode }) {
   const [showRejected, setShowRejected] = useState(false)
   const card = kindDef.card!
   const mine = items.filter((i) => i.kind === kindDef.kind).sort((a, b) => a.order - b.order)
@@ -72,7 +72,7 @@ export function ItemCards({ sid, stepDef, kindDef, items, readOnly, by, presence
           <div className={mode === 'present' ? 'grid gap-3 lg:grid-cols-2' : 'space-y-2'}>
             {b.items.map((item) => (
               <Card key={item.id} item={item} kindDef={kindDef} mode={mode} readOnly={readOnly} sid={sid} stepId={stepDef.id} by={by}
-                presence={presence} selfUid={selfUid} members={members} onHistory={onHistory} />
+                presence={presence} selfUid={selfUid} members={members} onHistory={onHistory} footer={cardFooter?.(item, mode)} />
             ))}
           </div>
         </section>
@@ -93,9 +93,10 @@ export function ItemCards({ sid, stepDef, kindDef, items, readOnly, by, presence
 
 type CardProps = Pick<ItemTableProps, 'presence' | 'selfUid' | 'onHistory' | 'by' | 'sid'> & {
   item: Item; kindDef: ItemKindDef; mode: Mode; readOnly: boolean; stepId: string; members: NonNullable<ItemTableProps['members']>
+  footer?: ReactNode
 }
 
-function Card({ item, kindDef, mode, readOnly, sid, stepId, by, presence, selfUid, members, onHistory }: CardProps) {
+function Card({ item, kindDef, mode, readOnly, sid, stepId, by, presence, selfUid, members, onHistory, footer }: CardProps) {
   const card = kindDef.card!
   const [editing, setEditing] = useState<string | null>(null)
   const [rejecting, setRejecting] = useState(false)
@@ -219,6 +220,7 @@ function Card({ item, kindDef, mode, readOnly, sid, stepId, by, presence, selfUi
         })}
       </div>
       )}
+      {footer}
     </article>
   )
 }

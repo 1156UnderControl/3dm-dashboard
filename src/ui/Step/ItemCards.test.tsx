@@ -133,4 +133,9 @@ describe('ItemCards', () => {
     await userEvent.click(screen.getByRole('menuitem', { name: 'Excluir' }))
     expect(deleteItem).toHaveBeenCalled()
   })
+
+  it('a step can add its own block at the bottom of each card', () => {
+    renderCards([g403], { cardFooter: (item) => <p>Extra de {String(item.data.regra)}</p> })
+    expect(screen.getByText('Extra de G403')).toBeInTheDocument()
+  })
 })

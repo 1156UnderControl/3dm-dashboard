@@ -7,6 +7,7 @@ import { getStep, STEPS, type ItemKindDef, type StepDef } from '../../threedm/te
 import type { Item } from '../../threedm/types'
 import { AskManual, SuggestBar } from './AiTools'
 import AutoPlanner from '../Planner/AutoPlanner'
+import AutoPathSummary from '../Planner/AutoPathSummary'
 import { PLANNER_LABELS } from '../../planner/store'
 import CadFlow from './CadFlow'
 import DecisionMatrix from './DecisionMatrix'
@@ -23,6 +24,8 @@ interface ViewProps {
   sid: string; by: string; selfUid?: string; readOnly: boolean; loading: boolean; mode: 'work' | 'present'
   items: Item[]; presence: ReturnType<typeof usePresence>; members: ReturnType<typeof useMembers>['data']
   onHistory: (item: Item) => void
+  /** 1.6: open an auto's path in the planner. */
+  onOpenPath?: (autoId: string) => void
 }
 
 /** Single switch point on `stepDef.view`. */
@@ -40,10 +43,16 @@ function renderKind(stepDef: StepDef, kindDef: ItemKindDef, p: ViewProps): React
       return kindDef.kind === 'attribute' ? <DecisionMatrix key={kindDef.kind} {...tableProps} /> : null
     case 'cad-flow':
       return kindDef.kind === 'cad' ? <CadFlow key={kindDef.kind} {...tableProps} /> : null
-    default:
+    default: {
+      // 1.6: each auto card shows its path, which opens in the planner below.
+      const onOpenPath = p.onOpenPath
+      const cardFooter = kindDef.kind === 'auto' && onOpenPath
+        ? (item: Item, mode: 'work' | 'present') => <AutoPathSummary auto={item} items={p.items} mode={mode} readOnly={p.readOnly} onOpen={onOpenPath} />
+        : undefined
       return kindDef.card
-        ? <ItemCards key={kindDef.kind} {...tableProps} kindDef={kindDef} mode={p.mode} />
+        ? <ItemCards key={kindDef.kind} {...tableProps} kindDef={kindDef} mode={p.mode} cardFooter={cardFooter} />
         : <ItemTable key={kindDef.kind} {...tableProps} kindDef={kindDef} />
+    }
   }
 }
 
@@ -79,6 +88,7 @@ export default function StepPage() {
   const [historyItem, setHistoryItem] = useState<string | null>(null)
   const [showHistory, setShowHistory] = useState(false)
   const [presenting, setPresenting] = useState(false)
+  const [pathFocus, setPathFocus] = useState<{ autoId: string; n: number } | null>(null)
 
   useEffect(() => {
     if (!sid || !stepId) return
@@ -100,6 +110,7 @@ export default function StepPage() {
   const props: ViewProps = {
     sid, by, selfUid: user?.uid, readOnly, loading: itemsLoading, mode: 'work', items, presence, members,
     onHistory: (item) => { setHistoryItem(item.id); setShowHistory(true) },
+    onOpenPath: (autoId) => { setPresenting(false); setPathFocus({ autoId, n: Date.now() }) },
   }
 
   return (
@@ -117,7 +128,7 @@ export default function StepPage() {
           </div>
         )
       })}
-      {stepDef.id === '1.6' && <AutoPlanner sid={sid} items={items} by={by} readOnly={readOnly} />}
+      {stepDef.id === '1.6' && <AutoPlanner sid={sid} items={items} by={by} readOnly={readOnly} focus={pathFocus} />}
       <StepConclusion sid={sid} stepDef={stepDef} state={stepState} by={by} readOnly={readOnly} isAdmin={member?.role === 'admin'} />
       <Button aria-expanded={showHistory && !historyItem} onClick={() => { setHistoryItem(null); setShowHistory((v) => !v) }}>
         {showHistory && !historyItem ? 'Ocultar histórico' : 'Histórico da etapa'}

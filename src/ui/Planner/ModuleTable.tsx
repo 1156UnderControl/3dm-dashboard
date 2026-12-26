@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { PathData } from '../../planner/path'
 import { compareModules } from '../../planner/profile'
 import { moduleOf } from '../../planner/store'
@@ -16,8 +17,11 @@ const td = 'px-2 py-1.5 align-middle'
  * The robot, the swerve modules the team can use, and how long each one takes on each path and on each auto
  * (the sum of its paths). The fastest time per column is marked.
  */
-export default function ModuleTable({ robot, modules, paths, autos, readOnly, onRobot, onAdd, onPatch, onDelete }: {
+export default function ModuleTable({ robot, robotIsDefault, onRobotReset, modules, paths, autos, readOnly, onRobot, onAdd, onPatch, onDelete }: {
   robot: RobotConfig
+  /** No robot item yet: the defaults apply. */
+  robotIsDefault: boolean
+  onRobotReset: () => void
   modules: Item[]
   paths: { item: Item; data: PathData }[]
   autos: Item[]
@@ -27,6 +31,7 @@ export default function ModuleTable({ robot, modules, paths, autos, readOnly, on
   onPatch: (item: Item, patch: Record<string, unknown>) => void
   onDelete: (item: Item) => void
 }) {
+  const [tuning, setTuning] = useState(false)
   const rows = compareModules(paths.map((p) => p.data), modules.map(moduleOf), robot)
   const linked = autos.filter((a) => paths.some((p) => p.data.autoId === a.id))
   const columns = [
@@ -51,15 +56,24 @@ export default function ModuleTable({ robot, modules, paths, autos, readOnly, on
   return (
     <div className="space-y-4">
       <div>
-        <h3 className="mb-2 text-[15px] font-semibold">Robô</h3>
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h3 className="text-[15px] font-semibold">Robô</h3>
+          <span className="text-sm tabular-nums text-label-2">
+            {fmt(robot.massa_kg, 0)} kg · {fmt(robot.largura_m)} × {fmt(robot.comprimento_m)} m{robotIsDefault ? ' (padrão)' : ''}
+          </span>
+          <Button size="sm" variant="plain" aria-expanded={tuning} onClick={() => setTuning((v) => !v)}>Ajustar robô</Button>
+        </div>
+        {tuning && (
+        <div className="mt-2 flex flex-wrap items-start gap-3">
           {robotField('massa_kg', 'Massa (kg)', 'Com bateria e bumpers')}
           {robotField('largura_m', 'Largura (m)', 'Com bumpers')}
           {robotField('comprimento_m', 'Comprimento (m)', 'Com bumpers')}
           {robotField('cof', 'Atrito da roda', 'Ex.: 1,2')}
           {robotField('corrente_a', 'Limite de corrente (A)', 'Por motor')}
           {robotField('eficiencia', 'Eficiência', 'De 0 a 1 (ex.: 0,9)')}
+          {!robotIsDefault && !readOnly && <Button size="sm" variant="plain" className="mt-6" onClick={onRobotReset}>Restaurar padrão</Button>}
         </div>
+        )}
       </div>
 
       <div>
